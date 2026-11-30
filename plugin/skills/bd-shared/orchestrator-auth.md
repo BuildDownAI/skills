@@ -8,8 +8,7 @@ Shared auth-health procedure for orchestrator-calling skills. Apply this procedu
 
 ## Precondition
 
-The orchestrator connector prefix (`<prefix>`) must already be resolved from `./session-start.md`
-step 1 before this procedure runs. The tool name is `mcp__<prefix>__get_session_identity`.
+The orchestrator connector prefix (`<prefix>`) must already be resolved from `./session-start.md` step 1 before this procedure runs. The tool name is `mcp__<prefix>__get_session_identity`.
 
 ## Expiry check
 
@@ -62,5 +61,5 @@ If **any** orchestrator tool call returns an error whose text contains `deploy-i
 ## Failure tolerance
 
 - **`get_session_identity` itself returns 401:** apply the 401 recovery rule above (unknown path branch) and stop.
-- **`get_session_identity` tool absent from session:** skip this procedure silently — do not print anything. (Admin-only skills check for tool presence before reaching this step and stop there; read-only skills treat an absent tool as a silent skip.)
+- **`get_session_identity` tool absent from session:** skip this procedure silently — do not print anything. (An admin-only skill never reaches this step without the tool: session-start stops on an orchestrator without `get_project_binding`, and every orchestrator that serves that tool also serves `get_session_identity`. Read-only skills treat an absent tool as a silent skip.)
 - **Other error on `get_session_identity`:** print "auth health check failed: `<error>`; continuing" and proceed. The expiry warning is advisory; only a 401 stops the step.
