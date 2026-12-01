@@ -89,12 +89,7 @@ A violation splits the issue. No exceptions.
     states, the implementer builds exactly that, the reviewer confirms it matches, and the
     third state fails in production. When a state is genuinely out of scope, list it with
     "out of scope" as its outcome so the omission is a decision rather than an oversight.
-12. **A feature-node parent defers its own work.** The parent's closing work is `Blocked by:`
-    every one of its designated children. It dispatches only after each child is terminal,
-    onto the parent's own feature branch. Children PR **into the parent's branch**, never the
-    reverse. A parent that must merge to the default branch *before* its children is a
-    grouping violation — split the parent's closing work out and block it on the children.
-    Full mechanics: [`pipeline.md`](./pipeline.md).
+12. **A feature-node parent defers its own work.** The parent's closing work is `Blocked by:` every one of its designated children, and by every open child without designation ([`feature-branch-grouping.md`](./feature-branch-grouping.md) §3). It dispatches only once each designated child is terminal and no child without designation is open, onto the parent's own feature branch. Children PR **into the parent's branch**, never the reverse. A parent that must merge to the default branch *before* its children is a grouping violation — split the parent's closing work out and block it on the children. Full mechanics: [`pipeline.md`](./pipeline.md).
 13. **Contract change isolation.** A new field on a callback body, a new column on a persisted
     record, a new envelope field, a schema or API shape — anything with readers and validators
     on the other side of a process boundary — is its own issue, the way a migration is. The

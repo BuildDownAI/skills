@@ -128,13 +128,7 @@ and follow it to the ADRs. Don't reconstruct the design from issue bodies.
 
 ## Feature-node grouping
 
-A **feature node** is a parent issue carrying the `{{IMPLEMENT_LABEL}}` label (resolved per `../pickup-label.md`) with ≥1 `{{IMPLEMENT_LABEL}}`-labelled
-child. It owns `ai-implement/feature/<key>`; its labelled **children PR into that feature branch**, not the
-Default Branch. The parent's own closing work is `Blocked by:` **all** its labelled children and runs
-**last**, on the parent's own feature branch. Recursive: a child that is itself a labelled parent gets its
-own feature branch cut from its parent's. Completed feature branches roll up automatically (internal levels
-via a direct `git merge`, the top of the tree as a human-reviewed `feature → base` PR
-`[ai-implement] Feature branch ready for review`).
+A **feature node** is a parent issue carrying the `{{IMPLEMENT_LABEL}}` label (resolved per `../pickup-label.md`) with ≥1 `{{IMPLEMENT_LABEL}}`-labelled child. It owns `ai-implement/feature/<key>`; its labelled **children PR into that feature branch**, not the Default Branch. The parent's own closing work waits for **all** its labelled children, and for every unlabelled child that is still open (`../feature-branch-grouping.md` §3), then runs **last**, on the parent's own feature branch. Recursive: a child that is itself a labelled parent gets its own feature branch cut from its parent's. Completed feature branches roll up automatically (internal levels via a direct `git merge`, the top of the tree as a human-reviewed `feature → base` PR `[ai-implement] Feature branch ready for review`).
 
 **Multi-issue mode.** A parent whose **description** carries a **fenced** `# ai-implement.yml` block with
 `feature_branch.mode: "multi-issue"` owns `ai-implement/multi-issue/<key>` instead — for grouping
