@@ -54,7 +54,14 @@ After build-down merges a PR, complete the linked Jira issue explicitly:
    them in this issue's build-down learnings comment.
 
 ## Unblock dependents
-For each issue that this one *blocks* (the outward side of its `Blocks` links) and that now has all its blockers done (a `done` status category, or `AI-Implement Status` = `Merged`): release it via **Pickup trigger** (set `AI-Implement Status = Ready`). The orchestrator's next poll will include it once `isBlockedByIncomplete` returns false.
+An issue that already has `AI-Implement Status = Ready` (every issue in a
+feature-branch tree) needs nothing: the next poll includes it once
+`isBlockedByIncomplete` returns false. For each unset standalone issue that this
+one *blocks* (the outward side of its `Blocks` links) and that now has all its
+blockers done (a `done` status category, or `AI-Implement Status` = `Merged`;
+`../../bd-shared/pipeline.md` § Wave release): check its body against what the
+blocker shipped, then release it via **Pickup trigger** (set
+`AI-Implement Status = Ready`).
 
 ## Follow-up filing
 File a new Jira issue in the project of the issue whose PR surfaced the finding (the orchestrator files a roll-up's follow-up child in its parent's project the same way), with the `AI-Implement Repo` field set and the {{IMPLEMENT_LABEL}}. If this session has a build-up epic, parent the issue to it (`parent = <epic>`); a standalone build-down with no epic skips the parent. For a scoped fix that should be picked up now, set `AI-Implement Status = Ready` (Pickup trigger). For planning or architect-routed work, leave `AI-Implement Status` unset so the pipeline does not pick it up; assign the architect for architectural findings. Custom-field IDs are instance-specific: discover them by name (see **Field discovery** in `../../bd-shared/trackers/jira.md`).
