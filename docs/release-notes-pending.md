@@ -88,7 +88,7 @@ Grouped by skill. One line per landed PR.
    }
    ```
 
-7. **Auto-sync test.** Partly done on 2026-09-25: claude.ai synced the `builddown-dev` entry by itself after #144 changed `main`, and listed "Builddown dev · 1.5.31". Still open: on the next `testing` version change (with no change on `main`), check whether claude.ai shows the new version without a click. If it does not, update the README to tell Dev users to click "Check for updates".
+7. **Auto-sync test.** Run on 2026-12-01. The control is Plugins › Add › Manage marketplaces, the marketplace's `…` menu: **Check for updates**, **Sync automatically** ("Re-syncs on GitHub changes", on by default) and **Remove**. With Sync automatically on, the marketplace was still at `main`'s `8661308` (2026-09-25): no `testing` change started a sync, and neither did `main`'s direct push on 2026-10-19 (Anthropic's help center says a direct push does not, for organization marketplaces). **Check for updates** synced the marketplace to `main`'s head, but the installed `builddown-dev` stayed at `1.5.31`; only removing the marketplace (which uninstalls its plugins) and adding it again offered `1.5.48`. Still open: whether claude.ai updates an installed plugin whose catalog entry is unchanged, which the next `plugin/` change on `testing` tests (Check for updates, then a 30-minute wait). Settle how a chat user receives a new version before the release.
 
 ## Items to append
 

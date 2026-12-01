@@ -147,7 +147,9 @@ Three steps to use BuildDown skills in a claude.ai chat project:
 
 1. **Add the orchestrator connector once for the organisation.** In [claude.ai › Customize › Connectors](https://claude.ai/customize/connectors/yours), add your orchestrator (e.g. the AI-Implement testing instance) as a custom connector — one addition covers every project in the org. The `MCP_ALLOWED_REDIRECT_ORIGINS` secret from `### Setup` step 1 must be in place first.
 
-2. **Add the plugin from the repository.** Open Customize › Plugins › Add › Add marketplace › Add from a repository. Enter `BuildDownAI/skills`. Keep "Sync automatically" on. Click Sync. Then add `builddown` (Stable) or `builddown-dev` (Dev). Add only one. A Team or Enterprise org marketplace requires a private repo. Each member adds this public repo to their own account instead. "Check for updates" on the plugin installs a new version immediately.
+2. **Add the plugin from the repository.** In **Plugins** (`claude.ai/plugins`), open **Add › Add marketplace › Add from a repository** and enter `BuildDownAI/skills`. Then add `builddown` (Stable) or `builddown-dev` (Dev). Add only one. A Team or Enterprise org marketplace requires a private repo. Each member adds this public repo to their own account instead.
+
+   To look for a new version, open **Add › Manage marketplaces**, open the `skills` row's **…** menu, and select **Check for updates**. This refreshes the marketplace, but an installed plugin can stay on its old version afterwards; Claude Code updates as described under [Updating](#updating).
 
 3. **Optional: add `repo: <owner>/<name>` to the chat project's instructions.** The skills read every project mapping from the orchestrator at session start, so a chat works against all of them. Read-only skills (KG search, system questions) never need a repo. A skill that files issues or lands pull requests takes its target from the prompt, then from this line, and otherwise asks once which team, listing the mappings.
 
