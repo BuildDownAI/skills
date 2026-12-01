@@ -116,8 +116,8 @@ prose in your head:
 
 ```
 createIssueLink({ type: "Blocks", inwardIssue: "<BLOCKER>", outwardIssue: "<BLOCKED>" })
-# "BAC-27134 is blocked by BAC-27115":
-createIssueLink({ type: "Blocks", inwardIssue: "BAC-27115", outwardIssue: "BAC-27134" })
+# "PROJ-124 is blocked by PROJ-123":
+createIssueLink({ type: "Blocks", inwardIssue: "PROJ-123", outwardIssue: "PROJ-124" })
 ```
 
 **Verify every link you create, before filing anything that depends on it.**
@@ -129,7 +129,7 @@ Jira UI, so a wrong direction costs a human round-trip.
 
 The failure looks like this: the issue sits at `Ready` for polls on end with no
 run, and the orchestrator log says
-`[jira] Skipping BAC-NNNNN: blocked by an incomplete issue`. Observed
+`[jira] Skipping PROJ-NNN: blocked by an incomplete issue`. Observed
 2026-09-09: four links created backwards held the one issue that was meant to
 unblock the whole chain.
 
