@@ -12,21 +12,7 @@ The core (`../SKILL.md`) delegates tracker-touching steps to this file when
 
 ## MCP & discovery
 
-The Atlassian connector is the one found by `../../bd-shared/session-start.md` step 4
-(the one tool whose name ends in `__getVisibleJiraProjects`); the project key is `tracker.team` from the binding.
-Discover the Jira tools at runtime with ToolSearch (`jira search jql`, `jira get issue`,
-`jira transition issue`, `jira edit issue`, `jira add comment`). Two distinct status concepts:
-`AI-Implement Status` (the orchestrator's custom-field state machine: `Ready →
-Planning → Awaiting Approval → Plan Approved → Implementing → PR Ready`) and the
-issue's **native workflow status** (whose `statusCategory` is `done` when
-complete). `Awaiting Approval` only appears when the mapping's `autoApprovePlans`
-is `false` (check `list_projects`); a person then sets `Plan Approved` to start
-implementation. Completion means the native status, not the custom field. The
-values a person ever sets by hand are **`Ready`** and **`Plan Approved`** (the
-latter only when `autoApprovePlans` is `false`) — `Planning`/`Implementing`/`PR
-Ready` are orchestrator-owned; hand-setting them hides the issue from pickup and
-burns a concurrency slot (they count as in-flight work). To hold an issue, leave
-the field unset.
+The Atlassian connector is the one found by `../../bd-shared/session-start.md` step 4 (the one tool whose name ends in `__getVisibleJiraProjects`); the project key is `tracker.team` from the binding. Discover the Jira tools at runtime with ToolSearch (`jira search jql`, `jira get issue`, `jira transition issue`, `jira edit issue`, `jira add comment`). Two distinct status concepts: `AI-Implement Status` (the orchestrator's custom-field state machine: `Ready → Planning → Awaiting Approval → Plan Approved → Implementing → PR Ready → Merged`) and the issue's **native workflow status** (whose `statusCategory` is `done` when complete). `Awaiting Approval` only appears when the mapping's `autoApprovePlans` is `false` (check `list_projects`); a person then sets `Plan Approved` to start implementation. The orchestrator counts an issue as complete when its native status is done or its `AI-Implement Status` is `Merged`, which it sets when the PR merges; **Post-merge completion** below moves the native status as well. The values a person ever sets by hand are **`Ready`** and **`Plan Approved`** (the latter only when `autoApprovePlans` is `false`) — `Planning`/`Implementing`/`PR Ready` are orchestrator-owned; hand-setting them hides the issue from pickup, so it never runs. To hold an issue, leave the field unset.
 
 ## Issue scan & states
 Scan via JQL on `AI-Implement Status`, within the mapping's scope JQL. Use the
@@ -73,10 +59,7 @@ After build-down merges a PR, complete the linked Jira issue explicitly:
    them in this issue's build-down learnings comment.
 
 ## Unblock dependents
-For each issue that this one *blocks* (the outward side of its `Blocks` links) and
-that now has all its blockers in a `done` status category: release it via **Pickup trigger**
-(set `AI-Implement Status = Ready`). The orchestrator's next poll will include it
-once `isBlockedByIncomplete` returns false.
+For each issue that this one *blocks* (the outward side of its `Blocks` links) and that now has all its blockers done (a `done` status category, or `AI-Implement Status` = `Merged`): release it via **Pickup trigger** (set `AI-Implement Status = Ready`). The orchestrator's next poll will include it once `isBlockedByIncomplete` returns false.
 
 ## Follow-up filing
 File a new Jira issue with the `AI-Implement Repo` field set and the
@@ -96,9 +79,7 @@ Issue key is resolved from the PR branch/title. User-facing URL is
 ## Red flags (Jira-specific)
 - **Trusting the integration to complete the issue.** → It's unreliable; always
   transition explicitly and re-fetch to verify `done`.
-- **Treating `AI-Implement Status` as completion.** → It is not; only a native
-  status transition to a `done` category completes the issue and unblocks
-  dependents.
+- **Leaving the native status open.** → The orchestrator counts `AI-Implement Status` = `Merged` as complete, so dependents unblock and a grouped parent moves on without the native transition, but the issue still reads as open in Jira: transition it explicitly (**Post-merge completion**).
 - **Generic "set status".** → Jira completes via a workflow *transition* resolved
   by target-status name; surface ambiguity instead of guessing.
 - **Assuming the PR↔issue link.** → Resolve the issue key from the PR

@@ -11,16 +11,7 @@ Everything else applies to both.
 > `AI-Implement` label but **without `AI-Implement Status = Ready`** is never
 > picked up by the pipeline. This is the single most common Jira filing mistake.
 
-> **The only values you ever set by hand are `Ready` or `Plan Approved`.** `Planning`,
-> `Implementing`, and `PR Ready` are **orchestrator-owned** lifecycle states —
-> the pipeline writes them as it works an issue. `Plan Approved` is the human
-> action that starts implementation when the mapping's `autoApprovePlans` is
-> `false` (see the state machine in **MCP & discovery**). Hand-setting an
-> orchestrator-owned value (e.g. filing an issue at `Planning`) both
-> **hides the issue from pickup** (it fails the dispatch predicate) and **burns a
-> pipeline concurrency slot** (the orchestrator counts `Planning`/`Implementing`
-> as in-flight work). To hold an issue back, leave the field **unset** and
-> sequence with `Blocks` links — never park it in an intermediate status.
+> **The only values you ever set by hand are `Ready` or `Plan Approved`.** `Planning`, `Implementing`, and `PR Ready` are **orchestrator-owned** lifecycle states — the pipeline writes them as it works an issue. `Plan Approved` is the human action that starts implementation when the mapping's `autoApprovePlans` is `false` (see the state machine in **MCP & discovery**). Hand-setting an orchestrator-owned value (e.g. filing an issue at `Planning`) **hides the issue from pickup** (it fails the dispatch predicate), so it never runs. To hold an issue back, leave the field **unset** and sequence with `Blocks` links — never park it in an intermediate status.
 
 ## MCP & discovery
 
@@ -109,10 +100,7 @@ reports an empty queue and no error.
 
 ## Wave staging
 - **Wave 1** (no blockers): `AI-Implement Status = Ready` (see Pickup trigger).
-- **Wave 2+** (has blockers): create with `AI-Implement Status` **unset** —
-  literally empty, not `Planning` or any other placeholder (those are
-  orchestrator-owned and burn concurrency slots). The pipeline ignores an unset
-  field. Promote to `Ready` during bd-build-down as blockers merge.
+- **Wave 2+** (has blockers): create with `AI-Implement Status` **unset** — literally empty, not `Planning` or any other placeholder (those are orchestrator-owned, so the issue would never run). The pipeline ignores an unset field. Promote to `Ready` during bd-build-down as blockers merge.
 - Pilot-first sequencing (`../pipeline.md`) maps to: file all siblings but set
   `AI-Implement Status = Ready` on **only the pilot**; leave the rest unset until
   the pilot's PR lands, then set them `Ready`.
@@ -183,11 +171,7 @@ read the epic description's `Design Decisions` index and follow it to the ADRs i
 ## Red flags (Jira-specific)
 - **Filed with the `AI-Implement` label but no `AI-Implement Status = Ready`.** →
   Never picked up. Set the Status field.
-- **Filed with `AI-Implement Status = Planning` (or `Implementing`/`PR Ready`).** →
-  Orchestrator-owned states. The issue is invisible to pickup **and** counts as
-  in-flight work, burning a concurrency slot. Human-set values are `Ready` and
-  `Plan Approved` (the latter only when the mapping's `autoApprovePlans` is
-  `false`).
+- **Filed with `AI-Implement Status = Planning` (or `Implementing`/`PR Ready`).** → Orchestrator-owned states. The issue is invisible to pickup, so it never runs, and under a grouping parent it holds the parent forever. Human-set values are `Ready` and `Plan Approved` (the latter only when the mapping's `autoApprovePlans` is `false`).
 - **Feature-node child filed without `AI-Implement Status` set, or with the wrong `AI-Implement Repo` value.** → **Outside the group**, yet it **holds its parent**: the orchestrator never dispatches it into the tree, and once the designated children are done, the parent's closing work and the roll-up wait while it is open (`../feature-branch-grouping.md` §3). Designate every intended child (non-empty Status + matching Repo), and file work that should not hold the tree outside it. "It's just a sub-task" and "the epic groups it" are the rationalizations that cause this.
 - **`AI-Implement Status` set on the container Epic.** → Collapses the whole epic into a single feature
   branch. Keep tracking Epics un-designated; designate the Story feature node instead.
@@ -211,12 +195,7 @@ and hierarchy differ.
 - **Candidate dispatch** (worked *this* poll) = `AI-Implement Status` ∈ {`Ready`, `Plan Approved`} + Repo
   match. Do **not** tell operators grouping needs Status = Ready — Ready is only for this poll's dispatch.
 
-The "any non-empty value" designation predicate describes how the orchestrator **reads** state — children
-it has already advanced to `Planning`/`Implementing`/`PR Ready` stay designated. It is **not** a menu of
-values you may write: when *you* designate an issue by hand, set **`Ready`** (or leave the field unset for
-a held issue, with `Blocks` links doing the sequencing). `Plan Approved` is also human-settable but only
-when the mapping's `autoApprovePlans` is `false` and a finished plan is awaiting approval. Hand-parking a
-child in `Planning` to "designate without dispatching" hides it from pickup *and* burns a concurrency slot.
+The "any non-empty value" designation predicate describes how the orchestrator **reads** state — children it has already advanced to `Planning`/`Implementing`/`PR Ready` stay designated. It is **not** a menu of values you may write: when *you* designate an issue by hand, set **`Ready`** (or leave the field unset for a held issue, with `Blocks` links doing the sequencing). `Plan Approved` is also human-settable but only when the mapping's `autoApprovePlans` is `false` and a finished plan is awaiting approval. Hand-parking a child in `Planning` to "designate without dispatching" hides it from pickup *and* holds its parent forever: a designated child that never runs never finishes.
 
 **Terminal** = `fields.status.statusCategory.key === 'done'` (Done/Closed + Won't-Do/Cancelled), or `AI-Implement Status` = `Merged`, which the orchestrator sets when the issue's PR merges.
 **Hierarchy** = `effectiveParentKey = native parent ?? Epic Link` (classic Epic Link is the best-effort

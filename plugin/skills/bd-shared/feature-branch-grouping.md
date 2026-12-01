@@ -53,7 +53,7 @@ testing                                  (the repo's Default Branch)
 
 **The Jira designation predicate is broader than dispatch.** A child that has already moved on to `Implementing` / `PR Ready` / `Done` is *still designated* for grouping — so a parent whose designated children are all terminal is **feature-node-ready**, not "no children designated → skip." A child left with `AI-Implement Status` **unset** (or the wrong `AI-Implement Repo` value) is **outside the group**: the orchestrator never dispatches it into the tree, so it never reaches the feature branch or rolls up. But while it is open it still **holds its parent** (§3).
 
-The broad read-side predicate is not license to *write* intermediate values: when designating by hand, set **`Ready`** (or `Plan Approved` only on a mapping whose `autoApprovePlans` is `false`). `Planning`/`Implementing`/`PR Ready` are orchestrator-owned — hand-setting one hides the issue from dispatch and burns a pipeline concurrency slot (it counts as in-flight work).
+The broad read-side predicate is not license to *write* intermediate values: when designating by hand, set **`Ready`** (or `Plan Approved` only on a mapping whose `autoApprovePlans` is `false`). `Planning`/`Implementing`/`PR Ready` are orchestrator-owned — hand-setting one hides the issue from dispatch, so it never runs; under a grouping parent it also holds the parent forever, as a designated child that never finishes.
 
 **Jira Epics stay un-designated.** A tracking Epic is a long-lived container, never a feature branch. The ancestor walk stops at the first un-designated ancestor, so an un-designated Epic halts the walk and the designated Story below it is the top of the tree. **Never set `AI-Implement Status` on the container Epic** — doing so collapses the entire epic into one feature branch (anti-pattern).
 
@@ -79,7 +79,7 @@ Each poll, AI-Implement classifies every **designated**, non-terminal issue (des
 
 **Planning consequence:** designate the whole tree in one pass, parent before children, and let the gates sequence it. A child designated while its parent carries no designation opens its PR against the repo base branch, outside the tree. A parent's own closing work is effectively `Blocked by:` all its designated children, and by every child without designation while that child is open. Never write a parent that must merge to the Default Branch *before* its children — children PR into the parent's branch, not the reverse.
 
-**Depth cap & failure modes.** Ancestor chains are capped at **depth 5** on both providers. On Jira the two queries fail in opposite directions by design: the **gating-children** query fails **closed** (a transient Jira error defers the whole candidate batch that poll, so a feature-node parent never dispatches its closing work onto base ahead of its children), while the **branch-targeting ancestor walk** fails **open** (nesting collapses — a leaf then targets the Default Branch, a feature node still gets its own branch cut from the Default Branch, only losing its position under any ancestor). Branch resolution always fails open to the Default Branch.
+**Depth cap & failure modes.** Ancestor chains are capped at **depth 5** on both providers. On Jira the two queries fail in opposite directions by design: the **gating-children** query fails **closed** (a transient Jira error defers the whole candidate batch that poll, so a feature-node parent never dispatches its closing work onto base ahead of its children), while the **branch-targeting ancestor walk** fails **open** (nesting collapses — a leaf then targets the Default Branch, a feature node still gets its own branch cut from the Default Branch, only losing its position under any ancestor). Creating the feature branches at dispatch fails **closed**: the issue stays queued and is retried on a later poll, never dispatched against the Default Branch.
 
 ## 4. The roll-up (merge-up)
 
@@ -108,7 +108,7 @@ When a feature node completes, its branch merges into its parent's branch. **The
 
 - **Both providers.** Grouping works on Linear and Jira. The only per-tracker difference is designation + hierarchy (see the table in §1). A designated issue with no children and no designated parent is not grouped: it falls back to the flat model (PRs to the Default Branch) — that's the graceful degradation, not a provider limitation.
 - **Workflows must accept `base_branch`.** AI-Implement passes the resolved feature branch to the runner as the `base_branch` workflow input. The target repo's `claude-implement.yml` must accept it — **re-sync workflows before relying on grouping (on either tracker's target repos)**, or grouped dispatch 422s. (Un-synced repos still work for the non-grouped path, because the orchestrator only sends `base_branch` when grouping moved it off the default.)
-- **Fails open.** Any branch-resolution error falls back to the Default Branch, so a grouping failure never blocks the work — it just degrades to the flat model for that issue.
+- **Fails closed at dispatch.** A feature branch that cannot be created leaves the issue queued for a later poll; it never dispatches against the Default Branch. Only Jira's ancestor walk fails open, which collapses the nesting (§3).
 
 ## 7. Upstream source of truth
 
