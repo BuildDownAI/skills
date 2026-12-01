@@ -173,19 +173,7 @@ claude plugin marketplace add BuildDownAI/skills
 claude plugin install builddown-dev@builddown
 ```
 
-A second Dev path uses the `testing` branch directly:
-
-```
-claude plugin marketplace add BuildDownAI/skills#testing
-claude plugin install builddown@builddown
-```
-
-To install from a specific branch or tag, use `#<ref>`:
-
-```
-claude plugin marketplace add BuildDownAI/skills#ai-implement/feature/bds-1
-claude plugin install builddown@builddown
-```
+A branch cut from `testing` carries the same catalog as `main`, so adding the marketplace at that branch (`#<ref>`) installs Stable or Dev, never the branch's own skills. To try a branch before it merges, install it from a managed clone: see [Install from GitHub (managed clone)](#install-from-github-managed-clone).
 
 ### Versions and channels
 
@@ -195,18 +183,14 @@ Which channel you're on depends on how you installed:
 |---|---|---|
 | `builddown` | **Stable** — pinned to the latest release tag | `marketplace add BuildDownAI/skills` + `install builddown@builddown` |
 | `builddown-dev` | **Dev** — tracks `testing` | `marketplace add BuildDownAI/skills` + `install builddown-dev@builddown` |
-| `builddown` | **Dev** — via direct ref | `marketplace add BuildDownAI/skills#testing` + `install builddown@builddown` |
 | — | Pin to a specific tag | `./install.sh --from-git <url>@v1.0.0` |
 | — | Unversioned | `./install.sh` from a checkout, or manual copy |
 
-A version changes only when `plugin.json` changes. **Stable** only changes when a new version ships. **Dev** follows `testing` and can change at any time,
-including in ways that haven't been through a release. Check which version you have with
-`/plugin list --enabled`.
+A version changes only when `plugin.json` changes. **Stable** only changes when a new version ships. **Dev** follows `testing` and can change at any time, including in ways that haven't been through a release. Check which version you have with `/plugin list --enabled`.
 
 #### Moving between channels
 
-Your channel is recorded **on your machine** when you first run `marketplace add`. Releases in this repo
-cannot move you — switching is something you do locally.
+Your channel is the plugin you installed: `builddown` (Stable) or `builddown-dev` (Dev). Releases in this repo cannot switch it for you — switching is something you do locally.
 
 To move from Dev to Stable:
 
@@ -224,16 +208,9 @@ To move to Dev:
 /plugin install builddown-dev@builddown
 ```
 
-Or use the direct `testing` ref:
+If you added `BuildDownAI/skills#testing` before, move to Dev the same way. The `testing` branch now carries the same catalog as `main`, so `builddown@builddown` from it is Stable, and its next update replaces your Dev skills with the release.
 
-```
-/plugin marketplace remove builddown
-/plugin marketplace add BuildDownAI/skills#testing
-/plugin install builddown@builddown
-```
-
-> **Removing a marketplace uninstalls the plugins installed from it.** The third line is not optional —
-> without it you'll have no skills installed.
+> **Removing a marketplace uninstalls the plugins installed from it.** The third line is not optional — without it you'll have no skills installed.
 
 ### Script install (symlink / copy)
 
@@ -264,8 +241,7 @@ By default this **symlinks** the skills into `~/.claude/skills/`, so a future `g
 
 ### Install from GitHub (managed clone)
 
-`--from-git` clones (or refreshes) into a managed source dir at `~/.claude/_sources/builddown` and
-installs from there, so your install never rides a random working copy on a dev branch:
+`--from-git` clones (or refreshes) into a managed source dir at `~/.claude/_sources/builddown` and installs from there, so your install never rides a random working copy on a dev branch:
 
 ```bash
 # Latest default branch, refreshed on each run
@@ -276,15 +252,11 @@ curl -fsSL https://raw.githubusercontent.com/BuildDownAI/skills/main/install.sh 
 ./install.sh --from-git https://github.com/BuildDownAI/skills.git@ai-implement/feature/bds-1 --update
 ```
 
-To re-point a managed install at a different ref later, re-run with the new `@<ref>` (or `--ref`) and
-`--update`. Add `--prune` to drop any skills that were renamed or removed between refs.
+To re-point a managed install at a different ref later, re-run with the new `@<ref>` (or `--ref`) and `--update`. Add `--prune` to drop any skills that were renamed or removed between refs.
 
 ### Stale-install cleanup
 
-Every BuildDown `SKILL.md` carries `metadata.suite: builddown` in its frontmatter. On install, the
-script reports any **marked** skill in the target that's no longer in the current source (e.g. an
-old un-prefixed `build-down` left behind after the `bd-` rename) and, with `--prune`, removes it.
-Skills without the marker are never touched.
+Every BuildDown `SKILL.md` carries `metadata.suite: builddown` in its frontmatter. On install, the script reports any **marked** skill in the target that's no longer in the current source (e.g. an old un-prefixed `build-down` left behind after the `bd-` rename) and, with `--prune`, removes it. Skills without the marker are never touched.
 
 ### Manual install
 

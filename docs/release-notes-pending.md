@@ -1,12 +1,8 @@
 # Pending release — what `testing` carries that `main` does not
 
-**Status:** open. `testing` is not merged to `main` on any schedule tied to this work. The
-operator cuts the release when other work is ready too. This file records what the release
-will contain and what must be decided at that moment.
+**Status:** open. `testing` is not merged to `main` on any schedule tied to this work. The operator cuts the release when other work is ready too. This file records what the release will contain and what must be decided at that moment.
 
-**Rule for contributors and agents:** do not propose or perform a `testing` → `main` merge,
-tag, or catalog repoint as part of feature work. Append to this file instead. The release
-procedure itself is in `CLAUDE.md` → *Cutting a release*.
+**Rule for contributors and agents:** do not propose or perform a `testing` → `main` merge, tag, or catalog repoint as part of feature work. Append to this file instead. The release procedure itself is in `CLAUDE.md` → *Cutting a release*.
 
 ## State at time of writing
 
@@ -43,60 +39,39 @@ Grouped by skill. One line per landed PR.
 - #86, #87 BDS-55 — discovery-driven bd-system-questions and related.
 - #93 — bd-high-plan docs recon.
 - #105 — bd-shared anchor verification: open the file and grep the symbol before naming it in a plan or body (high-plan, build-up, mega-build-up).
-- #118 BDS-79 — orchestrator-auth.md branches the 401 recovery on the literal `clientPath` values
-  (`loopback` | `https` | `unknown`); follow-up found by the BDS-69 live checks.
-- #112, #113, #114, #115, #116 BDS-69 — the project binding is one `get_project_binding` call (`bd-shared/kg-binding.md`,
-  ADR 0001); KG-aware skills read it with the legacy `CLAUDE.md` block as fallback; new `bd-shared/orchestrator-auth.md`
-  (48-hour refresh warning, one-line 401 recovery); bd-mega-kg-refresh reads base drift from `get_tenant_health`;
-  remaining clone steps labelled "Needs clone".
-- #106, #107, #108, #109, #110 BDS-75 — every skill resolves the pickup label from the orchestrator
-  (`bd-shared/pickup-label.md`); shared adapters and grouping docs name `{{IMPLEMENT_LABEL}}`.
+- #118 BDS-79 — orchestrator-auth.md branches the 401 recovery on the literal `clientPath` values (`loopback` | `https` | `unknown`); follow-up found by the BDS-69 live checks.
+- #112, #113, #114, #115, #116 BDS-69 — the project binding is one `get_project_binding` call (`bd-shared/kg-binding.md`, ADR 0001); KG-aware skills read it with the legacy `CLAUDE.md` block as fallback; new `bd-shared/orchestrator-auth.md` (48-hour refresh warning, one-line 401 recovery); bd-mega-kg-refresh reads base drift from `get_tenant_health`; remaining clone steps labelled "Needs clone".
+- #106, #107, #108, #109, #110 BDS-75 — every skill resolves the pickup label from the orchestrator (`bd-shared/pickup-label.md`); shared adapters and grouping docs name `{{IMPLEMENT_LABEL}}`.
 - #92 — session-state: persistent landing-session state file (`bd-shared/session-state.md`) + Claude Code statusline script (`bd-shared/tools/bd-statusline.sh`) for build-down, super-build-down, smoke-jumper.
 
 **Connector-first setup (BDS-80 tree, #121–#138, `1.5.17` → `1.5.29`)**
-- #121 BDS-81 — bd-project-setup retired; the orchestrator and the tracker are claude.ai connectors; this
-  repo drops `.mcp.json`, the pre-approval and both `CLAUDE.md` binding blocks; ADR 0002; README `### Setup`.
-- #123 BDS-82 — `.github/workflows/chat-bundle.yml` builds `builddown-skills-<version>.zip` on every push and
-  attaches it to releases; README `### Chat (claude.ai)`.
-- #124 BDS-84 — `bd-shared/session-start.md`: discovery by tool suffix, binding, tracker check, per-repo facts;
-  the legacy `kg.*` reads are retired across eight skills and four adapters (no release ever shipped them).
-- #125 BDS-85 — every SKILL.md declares `metadata.client` and `metadata.requires`; chat stops with one line
-  when a skill needs Claude Code; the version line; ADR 0003; CONTRIBUTING and CLAUDE.md authoring rule.
+- #121 BDS-81 — bd-project-setup retired; the orchestrator and the tracker are claude.ai connectors; this repo drops `.mcp.json`, the pre-approval and both `CLAUDE.md` binding blocks; ADR 0002; README `### Setup`.
+- #123 BDS-82 — `.github/workflows/chat-bundle.yml` builds `builddown-skills-<version>.zip` on every push and attaches it to releases; README `### Chat (claude.ai)`.
+- #124 BDS-84 — `bd-shared/session-start.md`: discovery by tool suffix, binding, tracker check, per-repo facts; the legacy `kg.*` reads are retired across eight skills and four adapters (no release ever shipped them).
+- #125 BDS-85 — every SKILL.md declares `metadata.client` and `metadata.requires`; chat stops with one line when a skill needs Claude Code; the version line; ADR 0003; CONTRIBUTING and CLAUDE.md authoring rule.
 - #126 BDS-83 — bd-mega-build-up writes ADR and glossary drafts into the parent issue; children land them.
 - #127 BDS-80 — CONTEXT.md glossary aligned (repo folder, orchestrator mapping, chat project).
-- #129 — session-start: ToolSearch queries without leading underscores; team check by `get_team`; two tracker
-  connectors stop; version line format; README states the redirect-origin secret inline.
+- #129 — session-start: ToolSearch queries without leading underscores; team check by `get_team`; two tracker connectors stop; version line format; README states the redirect-origin secret inline.
 - #130 — the chat bundle is a plugin zip (one top-level `builddown/` folder), uploaded at claude.ai Plugins.
 - #131 — no `<…>` in a skill description (the claude.ai validator rejects it); workflow check.
 - #132 — session-start's printed lines open every skill's reply; workflow check on every call site.
 - #133 — `bd-shared` carries a stub `SKILL.md` so claude.ai mounts the shared files.
 - #134 — bd-kg-search prints the graph stamp and age; the bundle carries `bd-shared/VERSION` for chat.
-- #135, #137 — `requires` checks match tool names by suffix; a signed-in `gh` satisfies `github` in Claude Code;
-  the rail dry-run takes no `ref`.
+- #135, #137 — `requires` checks match tool names by suffix; a signed-in `gh` satisfies `github` in Claude Code; the rail dry-run takes no `ref`.
 - #136 — the `base:drift` preflight row has no value field; no hint means zero drift.
-- #138 — the binding is the orchestrator's full mapping list (`get_project_binding()` with no arguments); a
-  chat needs no `repo:` line; read-only skills never ask for a repo.
+- #138 — the binding is the orchestrator's full mapping list (`get_project_binding()` with no arguments); a chat needs no `repo:` line; read-only skills never ask for a repo.
 
 **Repo configuration (not shipped in the plugin)**
-- #100 — `CLAUDE.md` bound the testing orchestrator's knowledge graph to this repo and `.mcp.json`
-  gained the `orch-ai-implement-testing` server. Superseded by #121: both are gone; the connectors
-  replace them.
-- ADR 0001, 0002 and 0003 (`docs/adr/`) and the `CONTEXT.md` glossary: the project binding is one
-  orchestrator call; the orchestrator is a connector and projects carry no binding; every skill
-  declares its client and required tools. Repo docs, not shipped in the plugin.
+- #100 — `CLAUDE.md` bound the testing orchestrator's knowledge graph to this repo and `.mcp.json` gained the `orch-ai-implement-testing` server. Superseded by #121: both are gone; the connectors replace them.
+- ADR 0001, 0002 and 0003 (`docs/adr/`) and the `CONTEXT.md` glossary: the project binding is one orchestrator call; the orchestrator is a connector and projects carry no binding; every skill declares its client and required tools. Repo docs, not shipped in the plugin.
 - #77 — sync from AI-Implement. #59 — release instructions fix.
 
 ## Decisions to make at release time
 
-1. **Version.** Confirm `plugin/.claude-plugin/plugin.json` on `testing` is the intended
-   release version. `main` is `1.4.0`; the first content PR set the target to `1.5.0`, so the
-   tag is `v1.5.x`.
-2. **Catalog repoint.** After the merge and tag, open a `main`-only PR. Change only the `builddown` entry's `ref` to the new tag. Leave the `builddown-dev` entry unchanged. `testing` keeps `./plugin`.
-3. **No binding in `CLAUDE.md`.** Since #121 this repo carries no orchestrator or tracker
-   binding and no `.mcp.json`; nothing to confirm for `main`. The legacy `kg.*` block is
-   retired now, not after a release (ADR 0002): no release ever shipped it.
-4. **README channel text.** *Versions and channels* describes stable vs dev. Confirm it needs
-   no change for the new tag.
+1. **Version.** Confirm `plugin/.claude-plugin/plugin.json` on `testing` is the intended release version. `main` is `1.4.0`; the first content PR set the target to `1.5.0`, so the tag is `v1.5.x`.
+2. **Catalog repoint.** After the merge and tag, open a `main`-only PR. Change the `builddown` entry's `ref` to the new tag and refresh its description, which still names `bd-project-setup`. Add the frozen `builddown-v1` entry: `git-subdir` at `ref: v1.4.0` and `sha: 24b242e1e0d7eec1533960a4756d5991ce1d1be1`, its description saying it is for AI-Implement v1.1.0, gets no fixes, and is installed instead of `builddown`, not beside it. Leave the `builddown-dev` entry unchanged. Then back-merge `main` into `testing` (`CLAUDE.md` → *Cutting a release*, step 4); since BDS-94 the two catalogs are identical, so the back-merge carries the repoint to `testing`.
+3. **No binding in `CLAUDE.md`.** Since #121 this repo carries no orchestrator or tracker binding and no `.mcp.json`; nothing to confirm for `main`. The legacy `kg.*` block is retired now, not after a release (ADR 0002): no release ever shipped it.
+4. **README channel text.** *Versions and channels* describes Stable and Dev. Add the `builddown-v1` row with the release (Stable for AI-Implement v1.1.0, frozen), and confirm nothing else needs to change for the new tag.
 5. **GitHub release notes.** Use the *What the release carries* list above as the draft.
 6. **Catalog: add the Dev entry.** Done early on 2026-09-25 in a `main`-only catalog PR (#144, merge `8661308`). Nothing to do at release: confirm that `main`'s `.claude-plugin/marketplace.json` still holds this entry next to `builddown`:
 
@@ -123,9 +98,7 @@ Add a dated line here whenever `testing` gains something the release will need.
 - 2026-09-17 — BDS-75 tree landed on `testing` at `1.5.11` (#110). ADR 0001 and `CONTEXT.md` added. BDS-69 tree next; its four children take `testing` to `1.5.15` or `1.5.16`.
 - 2026-09-17 — BDS-69 tree landed on `testing` at `1.5.15` (#116). Release decision to add: the legacy five-key `kg.*` block is read-only for one release; file the retirement issue after `v1.5.x` ships (ADR 0001).
 - 2026-09-18 — BDS-79 landed on `testing` at `1.5.16` (#118).
-- 2026-09-21 — BDS-80 tree landed on `testing` at `1.5.29` (#128, carrying #121–#138). Retire the
-  "legacy block read-only for one release" decision above: the block is gone. New release step:
-  upload the chat plugin asset (decision 6, superseded by BDS-89). Follow-ups live under AII-733 (AII-731/732/734, BDS-86, DOC-47).
+- 2026-09-21 — BDS-80 tree landed on `testing` at `1.5.29` (#128, carrying #121–#138). Retire the "legacy block read-only for one release" decision above: the block is gone. New release step: upload the chat plugin asset (decision 6, superseded by BDS-89). Follow-ups live under AII-733 (AII-731/732/734, BDS-86, DOC-47).
 - 2026-09-25 — BDS-89: install and update docs rewritten for repo-based install. `builddown-dev` catalog entry recorded in decision 6. Decisions 2 and 7 updated.
 - 2026-09-25 — #144 (`main`, catalog only) added `builddown-dev` at `ref: testing` ahead of the release. Verified: Claude Code installs `builddown-dev@builddown` 1.5.31; claude.ai lists "Builddown dev · 1.5.31". Decision 6 is done; decision 7 is narrowed to a `testing`-only version change.
 - 2026-10-07 — BDS-103: session file (`.bd/session.md`), `bd-shared/session-state.md`, and statusline script (`bd-shared/tools/bd-statusline.sh`) removed from landing skills (build-down, super-build-down, smoke-jumper).
@@ -134,3 +107,4 @@ Add a dated line here whenever `testing` gains something the release will need.
 - 2026-11-19 — Remaining inaccuracies corrected at `1.5.40`: one loop limit (three rounds) in `bd-build-down` and `bd-super-build-down`; `bd-super-build-down` declared Linear-only; the "GitHub Issues" tracker option removed; designation is one pass, parent before children; `get_project_binding` takes no arguments in `kg-binding.md`; private workspace links removed from shipped text.
 - 2026-11-20 — Issue contract rewritten (lands at `1.5.47`): one size rule (split at 7 countable files or 7 criteria, or state why the issue stays whole; the linter warns at 7 and fails at 12); body rules in `issue-body.md` (verified facts, named adjacent changes, six or fewer checkable criteria, closed decisions, the acceptance bar fixed at planning); "do not script" wins over complete code blocks; the linter runs when a shell exists and by reading otherwise; `bd-summit-push` holds an issue instead of scoring it 1 to 5; a feature-branch tree is released at filing while a standalone chain keeps hand release.
 - 2026-11-21 — `bd-iterate` added (lands at `1.5.47`) as a prototype: build toward a goal in waves, each wave one feature tree that ends at a checkpoint a person tests on a preview or a local run; state is kept in an `Iteration record` document in the tracker. Not yet run against a project. Release decision to add: ship it, hold it back, or mark it experimental in the README.
+- 2026-12-01 — BDS-94: `testing`'s catalog made identical to `main`'s, so a back-merge is safe and carries each release's repoint to `testing`. The `#testing` and `#<ref>` install routes are retired: `builddown@builddown` from `testing`'s catalog is now Stable. Decision 2 now back-merges and adds the frozen `builddown-v1` entry; decision 7 records the claude.ai update test.
