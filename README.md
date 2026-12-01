@@ -101,11 +101,7 @@ Trigger: *"bd-belay-on"*, *"hold while I check"*, *"sending to {tool}"*, *"back 
   bd-belay-on  ─── cross-cutting: pause/resume tool handoffs anywhere above
 ```
 
-**Feature-branch grouping awareness (Linear only).** When AI-Implement parent/child *feature-branch
-grouping* is in play, a labelled parent with labelled children becomes a feature node: children PR into
-its `ai-implement/feature/<key>` branch, and the tree rolls up to one human-reviewed `feature → base` PR.
-`bd-build-up`, `bd-mega-build-up`, `bd-summit-push`, `bd-build-down`, `bd-super-build-down`, and
-`bd-smoke-jumper` are grouping-aware. Full model: [`plugin/skills/bd-shared/feature-branch-grouping.md`](plugin/skills/bd-shared/feature-branch-grouping.md).
+**Feature-branch grouping awareness.** When AI-Implement parent/child *feature-branch grouping* is in play, a designated parent with designated children becomes a feature node (the pickup label designates an issue on Linear; on Jira, the AI-Implement Status field with a matching AI-Implement Repo): children PR into its `ai-implement/feature/<key>` branch, and the tree rolls up to one human-reviewed `feature → base` PR. `bd-build-up`, `bd-mega-build-up`, `bd-summit-push`, `bd-build-down`, `bd-super-build-down`, and `bd-smoke-jumper` are grouping-aware. Full model: [`plugin/skills/bd-shared/feature-branch-grouping.md`](plugin/skills/bd-shared/feature-branch-grouping.md).
 
 ---
 
