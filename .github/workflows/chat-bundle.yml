@@ -59,3 +59,30 @@ jobs:
             fi
           done
           test "$bad" = 0
+
+      - name: Check for client-identifying strings
+        # Anything shaped like a client's identifier must be one of ours or a placeholder, so a client nobody
+        # listed is caught too. A bare company name has no shape to test; CLAUDE.md asks reviewers to look for one.
+        run: |
+          shapes=(
+            -e '\b[A-Z][A-Z0-9]{1,9}-([0-9]+|[NXnx]+)\b'   # a Jira-style key, or a placeholder form of one
+            -e '\b[A-Z][A-Z0-9]{1,9}-#+'                   # a key written with #'s for its number
+            -e '\bproject\s*(=|in)\s*\(?\s*"?[A-Z][A-Z0-9]{1,9}\b'   # a Jira project key in JQL
+            -e '[A-Za-z0-9_.-]+\.atlassian\.net'          # an Atlassian site host
+            -e '\b(atlassian|linear)-[A-Za-z0-9_]+'       # a connector name
+            -e 'github\.com/[A-Za-z0-9_.-]+'              # a GitHub owner in a URL
+            -e '\b[A-Za-z0-9_.-]+/(ai-implement|AI-Implement|skills|bd-knowledge-graph-base|knowledge-graph-[A-Za-z0-9-]+)\b'   # an owner before one of our repos
+          )
+          # Each is matched against grep's file:line:match output, so it starts at the colon before the match.
+          allowed=(
+            -e ':(AII|BDS|KGB)-[^:]*$'                                # the Linear team keys the skills cite
+            -e ':(PROJ|ABC|ID)-[^:]*$'                                # the placeholders the skills use
+            -e ':(github\.com/)?(BuildDownAI|builddownai)(/[^:]*)?$'  # our GitHub owner
+          )
+          hits=$(grep -rnoE "${shapes[@]}" plugin | grep -vE "${allowed[@]}" | cut -d: -f1,2 | sort -u)
+          if [ -n "$hits" ]; then
+            echo "$hits" | while IFS=: read -r file line; do
+              echo "::error file=$file,line=$line::A client's key, site, connector or GitHub owner. Use a placeholder such as PROJ-123, <PROJ> or <owner>, or add a name of our own to the allowed list."
+            done
+            exit 1
+          fi

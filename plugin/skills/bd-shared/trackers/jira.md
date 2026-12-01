@@ -15,7 +15,7 @@ Everything else applies to both.
 
 ## MCP & discovery
 
-Run `../../bd-shared/session-start.md`. The Atlassian connector is the one found in step 4 (the one tool whose name ends in `__getVisibleJiraProjects`). `tracker.team` from the binding is the mapping's key on the orchestrator, not a Jira project key, and no orchestrator tool shows the mapping's scope JQL, so the project to file into is the container epic's (**Container**). With no epic yet, ask once per session for the project key, offering `tracker.team` when a visible project has that key, and remember the answer.
+Run `../../bd-shared/session-start.md`. The Atlassian connector is the one found in step 4 (by its project-listing tool: `listJiraProjects` on Atlassian MCP v2, `getVisibleJiraProjects` on v1). `tracker.team` from the binding is the mapping's key on the orchestrator, not a Jira project key, and no orchestrator tool shows the mapping's scope JQL, so the project to file into is the container epic's (**Container**). With no epic yet, ask once per session for the project key, offering `tracker.team` when a visible project has that key, and remember the answer.
 Tool names are not hardcoded — discover them at runtime with ToolSearch (`jira create issue`,
 `jira search jql`, `jira edit issue`, `jira add comment`, `jira issue link`, `jira attachment`).
 The MCP covers both Jira and Confluence; this adapter uses Jira only.
@@ -83,7 +83,7 @@ Concretely, on create:
 Before writing any JQL that references `AI-Implement Status` or `AI-Implement
 Repo`, find each field's numeric id in Jira's field list:
 
-1. Call the Jira fields-list tool (e.g. `jira_list_fields` or equivalent).
+1. Call the connector's field-metadata tool for the project and issue type (`getJiraIssueTypeMetaWithFields` on Atlassian MCP v2; otherwise find it with ToolSearch `jira fields`).
 2. Find the entry whose `name` equals `AI-Implement Status` exactly. Extract the
    numeric id from its `id` or `key` (`customfield_NNNNN` → use `NNNNN`).
 3. Use `cf[NNNNN]` in all JQL references to that field.
@@ -117,14 +117,12 @@ Create a Jira **"Blocks" issue link**. For "Issue B blocked by Issue A", create
 the link so that **A is the inward (blocker) issue and B is outward** — i.e. "A
 blocks B". The pipeline (`isBlockedByIncomplete`) skips an issue that has an inward "Blocks" link to an issue that is neither `done` nor at `AI-Implement Status` = `Merged`. Get the direction right or the dependency will not serialize.
 
-**The exact call.** With the Atlassian MCP `createIssueLink` tool, the argument
-names are the direction — do not translate them through "blocks"/"is blocked by"
-prose in your head:
+**The exact call.** The link tool is `createJiraIssueLink` on Atlassian MCP v2 and `createIssueLink` on v1. On v1 the argument names are the direction, as below; on v2, read the tool's parameter descriptions for the same two sides, the blocker (inward) and the blocked issue (outward). Do not translate them through "blocks"/"is blocked by" prose in your head:
 
 ```
 createIssueLink({ type: "Blocks", inwardIssue: "<BLOCKER>", outwardIssue: "<BLOCKED>" })
-# "BAC-27134 is blocked by BAC-27115":
-createIssueLink({ type: "Blocks", inwardIssue: "BAC-27115", outwardIssue: "BAC-27134" })
+# "PROJ-124 is blocked by PROJ-123":
+createIssueLink({ type: "Blocks", inwardIssue: "PROJ-123", outwardIssue: "PROJ-124" })
 ```
 
 **Verify every link you create, before filing anything that depends on it.**
@@ -136,7 +134,7 @@ Jira UI, so a wrong direction costs a human round-trip.
 
 The failure looks like this: the issue sits at `Ready` for polls on end with no
 run, and the orchestrator log says
-`[jira] Skipping BAC-NNNNN: blocked by an incomplete issue`. Observed
+`[jira] Skipping PROJ-NNN: blocked by an incomplete issue`. Observed
 2026-09-09: four links created backwards held the one issue that was meant to
 unblock the whole chain.
 
