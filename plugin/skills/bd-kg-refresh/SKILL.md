@@ -19,9 +19,6 @@ Refresh the **orchestrator's** knowledge graph via the rail. The rail clones the
    - Stop.
 
 2. **Check your role.** Before any orchestrator call, confirm the session has admin access.
-   - Use ToolSearch to check whether `mcp__<prefix>__get_session_identity` is in the session's tool list. If the tool is absent:
-     - Print: "This orchestrator has no `get_session_identity` tool; it predates the MCP write tier (AII-381). Update the orchestrator, then retry."
-     - Stop.
    - Call `mcp__<prefix>__get_session_identity`. Apply `../bd-shared/orchestrator-auth.md` (expiry warning; 401 recovery applies to every subsequent orchestrator call in this skill).
      Read `role` from the result. If `role` is not `admin`:
      - Print: "This skill needs an admin account on the orchestrator. Your MCP session is signed in as `<email>` with role `<role>`. Ask an admin to change your allowlist entry, or ask them to run the refresh."
@@ -44,7 +41,7 @@ Refresh the **orchestrator's** knowledge graph via the rail. The rail clones the
    - Print: "scope: N mapped projects; the rail adds missing repos and teams on this refresh (see the refresh PR's Scope section)."
    - **Base drift.** Check whether the derivative KG repo is behind the base template:
      1. If `get_tenant_health` returned a row with grant `base:drift`, read its `hint`. The row carries no count field. No `hint` means the derivative is 0 commits behind: print "base drift: none". A hint of `derivative is N commits behind base; …` means N behind: print the hint. A hint of `base drift unknown` means the compare could not run: print it.
-     2. If no `base:drift` row is present, print: "base drift unknown — this orchestrator predates AII-598; run `bd-mega-kg-refresh` to check and merge the base template" and continue.
+     2. If no `base:drift` row is present, print: "base drift unknown — run `bd-mega-kg-refresh` to check and merge the base template" and continue.
      Advisory only — the refresh continues regardless of the result. Do not run `git merge upstream`, do not create a `kg-upstream/` branch, and do not open any PR in this sub-step.
 
 5. **Trigger the rail.** Call `mcp__<prefix>__trigger_kg_refresh` (no arguments). Read `status` and `body` from the result:

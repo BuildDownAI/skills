@@ -32,9 +32,6 @@ Local, interactive KG refresh running in the KG source checkout. Reads the serve
    | `mcp__<prefix>__<kg.searchTool>` | prefix + binding `kg.searchTool` | Orchestrator hybrid-search tool (the resolved composite name) |
 
 2. **Check your role.** Before any orchestrator call, confirm the session has admin access.
-   - Use ToolSearch to check whether `mcp__<prefix>__get_session_identity` is in the session's tool list. If the tool is absent:
-     - Print: "This orchestrator has no `get_session_identity` tool; it predates the MCP write tier (AII-381). Update the orchestrator, then retry."
-     - Stop.
    - Call `mcp__<prefix>__get_session_identity`. Apply `../bd-shared/orchestrator-auth.md` (expiry warning; 401 recovery applies to every subsequent orchestrator call in this skill, across all phases). Read `role` from the result. If `role` is not `admin`:
      - Print: "This skill needs an admin account on the orchestrator. Your MCP session is signed in as `<email>` with role `<role>`. Ask an admin to change your allowlist entry, or ask them to run the refresh."
      - Stop.

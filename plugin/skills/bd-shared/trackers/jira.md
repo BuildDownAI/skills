@@ -15,14 +15,13 @@ Everything else applies to both.
 
 ## MCP & discovery
 
-Run `../../bd-shared/session-start.md`. The Atlassian connector is the one found in step 4
-(the one tool whose name ends in `__getVisibleJiraProjects`); the project key is `tracker.team` from the binding.
+Run `../../bd-shared/session-start.md`. The Atlassian connector is the one found in step 4 (the one tool whose name ends in `__getVisibleJiraProjects`). `tracker.team` from the binding is the mapping's key on the orchestrator, not a Jira project key, and no orchestrator tool shows the mapping's scope JQL, so the project to file into is the container epic's (**Container**). With no epic yet, ask once per session for the project key, offering `tracker.team` when a visible project has that key, and remember the answer.
 Tool names are not hardcoded — discover them at runtime with ToolSearch (`jira create issue`,
 `jira search jql`, `jira edit issue`, `jira add comment`, `jira issue link`, `jira attachment`).
 The MCP covers both Jira and Confluence; this adapter uses Jira only.
 
 **State machine for `AI-Implement Status`:**
-`Ready → Planning → Awaiting Approval → Plan Approved → Implementing → PR Ready`
+`Ready → Planning → Awaiting Approval → Plan Approved → Implementing → PR Ready → Merged`
 
 `Awaiting Approval` appears only when the mapping's `autoApprovePlans` is `false`
 (check `list_projects` — the default is `true`, so most deployments skip it). When
@@ -77,12 +76,8 @@ Repo Field Value (a blank value means the project's own `owner/repo` — confirm
 with the operator if unsure).
 Concretely, on create:
 1. Set **`AI-Implement Status` = `Ready`**.
-2. Set the **`AI-Implement Repo` field** to the mapping's Repo Field Value. If
-   the Repo Field Value is blank, use the project's `owner/repo`. Ask the
-   operator if the value is not shown by `list_projects`.
-3. Ensure the issue satisfies the mapping's **scope JQL** (commonly the project +
-   the `AI-Implement` label + the epic parent). Confirm the live scope with the
-   operator or the orchestrator mapping.
+2. Set the **`AI-Implement Repo` field** to the mapping's Repo Field Value. If the Repo Field Value is blank, use the project's `owner/repo`. No orchestrator tool shows the value, so confirm it with the operator once per session.
+3. Ensure the issue satisfies the mapping's **scope JQL** (commonly the project + the `AI-Implement` label + the epic parent). No orchestrator tool shows the JQL either, so confirm the live scope with the operator.
 
 ### Field discovery
 Before writing any JQL that references `AI-Implement Status` or `AI-Implement
@@ -113,9 +108,7 @@ Status field is the gate.
 ## Dependencies
 Create a Jira **"Blocks" issue link**. For "Issue B blocked by Issue A", create
 the link so that **A is the inward (blocker) issue and B is outward** — i.e. "A
-blocks B". The pipeline (`isBlockedByIncomplete`) skips an issue that has an
-inward "Blocks" link to a non-`done` issue. Get the direction right or the
-dependency will not serialize.
+blocks B". The pipeline (`isBlockedByIncomplete`) skips an issue that has an inward "Blocks" link to an issue that is neither `done` nor at `AI-Implement Status` = `Merged`. Get the direction right or the dependency will not serialize.
 
 **The exact call.** With the Atlassian MCP `createIssueLink` tool, the argument
 names are the direction — do not translate them through "blocks"/"is blocked by"
@@ -148,9 +141,7 @@ unblock the whole chain.
 Jira create demands more than Linear. Always provide: `project`, `parent` (epic),
 issue type (see Issue type), `summary`, `description`, `priority`, the
 `AI-Implement Repo` field, `AI-Implement Status` (for Wave 1), and labels
-(`AI-Implement` + any sync key). Custom-field IDs are **instance-specific** —
-read them from the orchestrator mapping (see **Field discovery**). Never hardcode
-field IDs in a filed issue.
+(`AI-Implement` + any sync key). Custom-field IDs are **instance-specific**: discover them by name (see **Field discovery**), since no orchestrator tool shows the mapping's overrides. Never hardcode field IDs in a filed issue.
 
 Each Jira instance may require additional fields on create. If a create call
 fails citing a required field, ask the operator for the value and retry — do not
@@ -178,8 +169,7 @@ read the epic description's `Design Decisions` index and follow it to the ADRs i
 - **Issue description rendered as raw markdown.** → Jira uses ADF; rely on the
   MCP's markdown conversion and **verify rendering on the pilot issue** before
   filing the wave.
-- **Hardcoded custom-field IDs.** → Instance-specific; read them from the mapping
-  (see **Field discovery**). Never hardcode.
+- **Hardcoded custom-field IDs.** → Instance-specific; discover them by name (see **Field discovery**). Never hardcode.
 - **"Blocks" link created in the wrong direction.** → `inwardIssue` is the
   blocker, `outwardIssue` is the blocked issue. Fetch the blocked issue's
   `issuelinks` after every link and confirm the blocker is under `inwardIssue`;

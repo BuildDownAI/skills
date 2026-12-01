@@ -56,8 +56,6 @@ If **any** orchestrator tool call returns an error whose text contains `deploy-i
 
 3. Stop the current step. Do not report an outage. Do not retry in a loop.
 
-**Pre-AII-1059 note.** An orchestrator older than AII-1059 answers `restate-unavailable` during a deploy hold instead of `deploy-in-progress`. When you receive `restate-unavailable`, you may check `GET <orchestratorUrl>/`. If the response shows `deploy.held: true`, or shows `restate` ready (meaning Restate is not the cause), treat it as a deploy hold and print the deploy hold line above.
-
 ## Failure tolerance
 
 - **`get_session_identity` itself returns 401:** apply the 401 recovery rule above (unknown path branch) and stop.

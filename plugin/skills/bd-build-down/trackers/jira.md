@@ -3,16 +3,11 @@
 The core (`../SKILL.md`) delegates tracker-touching steps to this file when
 `{{TRACKER}}` is `jira`. Section names match the core's seam references exactly.
 
-> **Completion is not automatic in Jira.** The Jira↔GitHub integration is
-> unreliable at transitioning an issue to Done when its PR merges. build-down
-> must complete the issue explicitly and verify it — see **Post-merge
-> completion**. An un-completed blocker silently keeps its dependents blocked
-> (the orchestrator's `isBlockedByIncomplete` only clears once the native status
-> category is `done`).
+> **Completion is not automatic in Jira.** The Jira↔GitHub integration is unreliable at transitioning an issue to Done when its PR merges, and the orchestrator sets only `AI-Implement Status` = `Merged`: that unblocks dependents (`isBlockedByIncomplete`) and moves a grouped parent on, but the issue still reads as open. build-down must complete the issue explicitly and verify it — see **Post-merge completion**.
 
 ## MCP & discovery
 
-The Atlassian connector is the one found by `../../bd-shared/session-start.md` step 4 (the one tool whose name ends in `__getVisibleJiraProjects`); the project key is `tracker.team` from the binding. Discover the Jira tools at runtime with ToolSearch (`jira search jql`, `jira get issue`, `jira transition issue`, `jira edit issue`, `jira add comment`). Two distinct status concepts: `AI-Implement Status` (the orchestrator's custom-field state machine: `Ready → Planning → Awaiting Approval → Plan Approved → Implementing → PR Ready → Merged`) and the issue's **native workflow status** (whose `statusCategory` is `done` when complete). `Awaiting Approval` only appears when the mapping's `autoApprovePlans` is `false` (check `list_projects`); a person then sets `Plan Approved` to start implementation. The orchestrator counts an issue as complete when its native status is done or its `AI-Implement Status` is `Merged`, which it sets when the PR merges; **Post-merge completion** below moves the native status as well. The values a person ever sets by hand are **`Ready`** and **`Plan Approved`** (the latter only when `autoApprovePlans` is `false`) — `Planning`/`Implementing`/`PR Ready` are orchestrator-owned; hand-setting them hides the issue from pickup, so it never runs. To hold an issue, leave the field unset.
+The Atlassian connector is the one found by `../../bd-shared/session-start.md` step 4 (the one tool whose name ends in `__getVisibleJiraProjects`); `tracker.team` from the binding is the mapping's key on the orchestrator, not a Jira project key: each issue's project is in its own key, resolved from the PR (**Issue URL & key**). Discover the Jira tools at runtime with ToolSearch (`jira search jql`, `jira get issue`, `jira transition issue`, `jira edit issue`, `jira add comment`). Two distinct status concepts: `AI-Implement Status` (the orchestrator's custom-field state machine: `Ready → Planning → Awaiting Approval → Plan Approved → Implementing → PR Ready → Merged`) and the issue's **native workflow status** (whose `statusCategory` is `done` when complete). `Awaiting Approval` only appears when the mapping's `autoApprovePlans` is `false` (check `list_projects`); a person then sets `Plan Approved` to start implementation. The orchestrator counts an issue as complete when its native status is done or its `AI-Implement Status` is `Merged`, which it sets when the PR merges; **Post-merge completion** below moves the native status as well. The values a person ever sets by hand are **`Ready`** and **`Plan Approved`** (the latter only when `autoApprovePlans` is `false`) — `Planning`/`Implementing`/`PR Ready` are orchestrator-owned; hand-setting them hides the issue from pickup, so it never runs. To hold an issue, leave the field unset.
 
 ## Issue scan & states
 Scan via JQL on `AI-Implement Status`, within the mapping's scope JQL. Use the
@@ -62,15 +57,7 @@ After build-down merges a PR, complete the linked Jira issue explicitly:
 For each issue that this one *blocks* (the outward side of its `Blocks` links) and that now has all its blockers done (a `done` status category, or `AI-Implement Status` = `Merged`): release it via **Pickup trigger** (set `AI-Implement Status = Ready`). The orchestrator's next poll will include it once `isBlockedByIncomplete` returns false.
 
 ## Follow-up filing
-File a new Jira issue with the `AI-Implement Repo` field set and the
-{{IMPLEMENT_LABEL}}. If this session has a build-up epic, parent the issue to it
-(`parent = <epic>`); a standalone build-down with no epic skips the parent. For a
-scoped fix that should be picked up now, set `AI-Implement Status = Ready`
-(Pickup trigger). For planning or architect-routed work, leave `AI-Implement
-Status` unset so the pipeline does not pick it up; assign the architect for
-architectural findings. Custom-field IDs are instance-specific — read them from
-the orchestrator mapping (see **Field discovery** in
-`../../bd-shared/trackers/jira.md`).
+File a new Jira issue in the project of the issue whose PR surfaced the finding (the orchestrator files a roll-up's follow-up child in its parent's project the same way), with the `AI-Implement Repo` field set and the {{IMPLEMENT_LABEL}}. If this session has a build-up epic, parent the issue to it (`parent = <epic>`); a standalone build-down with no epic skips the parent. For a scoped fix that should be picked up now, set `AI-Implement Status = Ready` (Pickup trigger). For planning or architect-routed work, leave `AI-Implement Status` unset so the pipeline does not pick it up; assign the architect for architectural findings. Custom-field IDs are instance-specific: discover them by name (see **Field discovery** in `../../bd-shared/trackers/jira.md`).
 
 ## Issue URL & key
 Issue key is resolved from the PR branch/title. User-facing URL is
