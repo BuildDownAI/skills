@@ -60,13 +60,7 @@ goal is to surface every overlap and force a decision before any new issue gets 
 
 ## Pickup trigger
 
-The pipeline picks up an issue when it carries the `{{IMPLEMENT_LABEL}}` label (resolved per
-`../pickup-label.md`) and is open (state type is not completed, canceled, or duplicate). An
-issue is held — not dispatched — by any of three conditions: no `{{IMPLEMENT_LABEL}}` label;
-a park (the orchestrator parks after three counted failures — `unpark_issue` clears it,
-re-adding the label does not); or a blocked-by relation to another open issue. The state alone
-does not hold or release an issue — a labeled issue in `Backlog` or `Triage` dispatches on the
-next poll.
+The pipeline picks up an issue when it carries the `{{IMPLEMENT_LABEL}}` label (resolved per `../pickup-label.md`) and is open (state type is not completed, canceled, or duplicate). An issue is held — not dispatched — by any of three conditions: no `{{IMPLEMENT_LABEL}}` label; a park (the orchestrator parks after three counted failures — `unpark_issue` clears it, re-adding the label does not); or a blocked-by relation to another open issue. The state alone does not hold or release an issue — a labeled issue in `Backlog` or `Triage` dispatches on the next poll.
 
 **Linear MCP patterns:**
 - `{{IMPLEMENT_LABEL}}` label on an open issue = pipeline pickup.
@@ -76,7 +70,7 @@ next poll.
 The shared wave model (`../pipeline.md`), in Linear terms:
 
 - **Wave 1** (no `Blocked by`) → `state: Todo` + label `{{IMPLEMENT_LABEL}}` (resolved per `../pickup-label.md`). Pipeline picks up within minutes.
-- **Wave 2+** (has `Blocked by`) → `state: Backlog`. Promote to `Todo` during bd-build-down as blockers merge.
+- **Wave 2+** (has `Blocked by`) → `state: Backlog`, without `{{IMPLEMENT_LABEL}}`. bd-build-down adds the label and moves it to `Todo` as its blockers merge.
 - **Architect-routed** (schema, security, infra) → `state: Todo`, assigned to `{{ARCHITECT_NAME}}`, **no** `{{IMPLEMENT_LABEL}}` label.
 
 File in dependency order so `Blocked by:` references resolve to real issue IDs.

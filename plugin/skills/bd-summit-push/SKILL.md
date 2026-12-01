@@ -404,7 +404,7 @@ As of: {date/time}
 
 ## Immediate Actions Needed
 
-(Things that should be done now, in priority order. "Immediate" means: an action that, if delayed, will cause rework or damage. Examples: a queued Todo issue that should be held because its blocker isn't merged; a merge order that must be enforced today to avoid conflicts compounding.)
+(Things that should be done now, in priority order. "Immediate" means: an action that, if delayed, will cause rework or damage. Examples: a labeled issue whose blocker isn't merged but that has no blocked-by relation, so it dispatches on the next poll; a merge order that must be enforced today to avoid conflicts compounding.)
 
 ## Predicted Conflicts
 
@@ -472,9 +472,9 @@ Two scorers using this rubric should land within 1 point of each other on the sa
 ### Filing states (aligned with bd-build-up)
 
 - Wave 1 (no dependencies) → `state: Todo` with `{{IMPLEMENT_LABEL}}` — triggers pipeline pickup
-- Wave 2+ (waiting on blockers) → `state: Backlog` — promote as blockers merge
+- Wave 2+ (waiting on blockers) → `state: Backlog`, no `{{IMPLEMENT_LABEL}}` — labeled as blockers merge
 - Architect-routed → `state: Todo`, assigned to architect, no `{{IMPLEMENT_LABEL}}`
-- Exception: user explicitly says "stage only, don't start" → all → Backlog
+- Exception: user explicitly says "stage only, don't start" → all → Backlog, no `{{IMPLEMENT_LABEL}}` (Backlog alone does not hold a labeled issue)
 
 bd-summit-push respects these defaults when applying changes. Do not add `{{IMPLEMENT_LABEL}}` to issues that should be waiting.
 

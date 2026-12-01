@@ -343,7 +343,7 @@ For single-operator setups (no architect): migrations still surface in this sect
 
 ### 6a. Unblock downstream work
 
-For each merged PR, check `blockedBy` on tracker issues. Any issue whose blockers are now all Done, and that has `{{IMPLEMENT_LABEL}}` → move to Todo. One batch update via tracker MCP.
+For each merged PR, check `blockedBy` on tracker issues. An issue that has `{{IMPLEMENT_LABEL}}` and whose blockers are now all Done needs no write: the orchestrator releases a blocked-by hold itself once every blocker is closed, and the issue dispatches on its next poll. List each one in the final report.
 
 ### 6b. Pattern detection
 
@@ -355,7 +355,7 @@ Pattern logs go into the parent's build-down capstone under `## Failures & gotch
 
 ### 6c. Next wave assessment
 
-Quick check: are Todo issues that had blockers merged today ready to move? They were handled in 6a. Are there Backlog issues whose dependencies are now all Done? Flag them in the final chat report — do not auto-promote. Wave promotion decisions are the user's.
+Quick check: labeled issues released by today's merges were listed in 6a. Are there issues without `{{IMPLEMENT_LABEL}}` whose dependencies are now all Done? Flag them in the final chat report — do not auto-promote. Wave promotion decisions are the user's.
 
 ---
 

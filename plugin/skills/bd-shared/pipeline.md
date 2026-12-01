@@ -18,12 +18,11 @@ The tracker is the source of truth. An ad-hoc prompt never enters the pipeline.
 
 **A stopped issue is not always visible in the tracker.** After three counted failures of one
 phase, or at the PR's gap-fill limit, the orchestrator parks the issue and stops dispatching
-it. On Linear a parked issue carries no label; the orchestrator holds the park in its own
+it. On Linear no label marks a parked issue, which keeps its pickup label; the orchestrator holds the park in its own
 record. An issue that carries the pickup signal and does not move is read with
 `get_issue_dispatch_status` (see `bd-system-questions`), which reports the park and any
 failing setup check. An admin clears a park with `unpark_issue`. Removing and re-adding the
-pickup label does not clear it. This park is the orchestrator's; it is not the "parked"
-Backlog state that wave staging uses below.
+pickup label does not clear it. This park is the orchestrator's; it is not the "parked" of wave staging below, which holds an issue only by filing it without the pipeline signal.
 
 **What this means for issue bodies.** The pipeline reads the body cold and asks no follow-up
 questions, so everything it needs is inline. Gap analysis only catches what the spec
@@ -43,8 +42,7 @@ Build-up launches work. It does not park it.
 
 - **Wave 1** — issues with no unmet blockers → the pickup-ready state with the pipeline
   signal. The orchestrator takes them within minutes.
-- **Wave 2+** — issues with unmet blockers → parked. bd-build-down promotes them as their
-  blockers merge.
+- **Wave 2+** — issues with unmet blockers → parked: filed without the pipeline signal (on Linear, a Backlog issue without the label, since a labeled Backlog issue dispatches). bd-build-down promotes them as their blockers merge.
 - **Architect-routed** — schema, security, and infrastructure work → assigned to the architect
   with no pipeline signal. The architect sequences their own work.
 

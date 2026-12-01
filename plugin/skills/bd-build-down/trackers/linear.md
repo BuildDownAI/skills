@@ -36,16 +36,11 @@ Any custom working state (e.g., a team-specific "Working" column) is treated the
 
 ## Pickup trigger
 
-An issue is picked up by the AI coding agent when it carries the `{{IMPLEMENT_LABEL}}` label and
-is open (state type is not completed, canceled, or duplicate). An issue is held — not dispatched
-— by: no `{{IMPLEMENT_LABEL}}` label; a park (cleared with `unpark_issue`, not by re-adding the
-label); or a blocked-by relation to another open issue. The state alone does not hold or release
-an issue — a labeled issue in `Backlog` or `Triage` dispatches on the next poll.
+An issue is picked up by the AI coding agent when it carries the `{{IMPLEMENT_LABEL}}` label and is open (state type is not completed, canceled, or duplicate). An issue is held — not dispatched — by: no `{{IMPLEMENT_LABEL}}` label; a park (cleared with `unpark_issue`, not by re-adding the label); or a blocked-by relation to another open issue. The state alone does not hold or release an issue — a labeled issue in `Backlog` or `Triage` dispatches on the next poll.
 
-Pickup happens within minutes of the label being present. Do not manually move an issue to `In
-Progress` — the pipeline sets that state automatically when it starts work.
+Pickup happens within minutes of the label being present. Do not manually move an issue to `In Progress` — the pipeline sets that state automatically when it starts work.
 
-When releasing a previously blocked issue for pickup, set both conditions simultaneously via `save_issue`:
+A blocked-by hold releases itself: once every blocker is completed, canceled, or a duplicate, the issue dispatches on the next poll with no write. To release an issue held only by a missing label, add the label via `save_issue`. Moving it to `Todo` in the same call keeps the board readable, though pickup does not read the state:
 
 ```
 save_issue(id: <issue-id>, state: "Todo", labels: ["{{IMPLEMENT_LABEL}}", ...other labels])
@@ -65,10 +60,10 @@ Do not invent a manual transition workflow for Linear. The auto-close is the exp
 
 After each merge, check whether the merged issue was listed in any other issue's `blockedBy` field. Use `get_issue` on candidate issues (identified during orientation or from the tracker's dependency graph).
 
-For each issue whose `blockedBy` list is now fully cleared (all blocking issues are in `Done`):
+For each issue whose `blockedBy` list is now fully cleared (every blocking issue is completed, canceled, or a duplicate):
 
-1. Set `state: "Todo"` and add `{{IMPLEMENT_LABEL}}` to the label list via `save_issue`
-2. Record it in the merged issue's build-down learnings comment: the unblocked issue ID and its new state
+1. If it lacks `{{IMPLEMENT_LABEL}}` (wave 2+ issues are filed without it), add the label and set `state: "Todo"` via `save_issue`, as in **Pickup trigger**. An issue that already carries the label needs no write: its blocked-by hold releases itself
+2. Record it in the merged issue's build-down learnings comment: the unblocked issue ID, and what step 1 changed on it, if anything
 
 Do this immediately after each merge — don't batch unblocks to end of session. An unblocked issue gets into the agent queue faster if released as soon as the blocker merges.
 
