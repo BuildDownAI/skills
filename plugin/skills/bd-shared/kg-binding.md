@@ -6,7 +6,7 @@ The KG is served by an **orchestrator's OAuth-protected `/mcp` endpoint** — th
 
 ## Binding call — get_project_binding
 
-When the orchestrator MCP is in the session tool list, `./session-start.md` resolves the binding with one call that takes no arguments:
+When the orchestrator MCP is in the session tool list, `./session-start.md` resolves the binding with one call, made with no arguments so that it lists every mapping (`repo` or `team` would select one):
 
 ```
 mcp__<prefix>__get_project_binding()
@@ -18,6 +18,7 @@ Shape of one mapping:
 
 ```json
 {
+  "team": "BDS",
   "repo": "<owner>/<repo>",
   "defaultBranch": "main",
   "tracker": {
@@ -25,6 +26,7 @@ Shape of one mapping:
     "team": "BDS"
   },
   "pickupLabel": "AI-Implement",
+  "reviewProcess": "ai-implement",
   "kg": {
     "present": true,
     "orchestratorUrl": "https://<app>.fly.dev",
@@ -35,7 +37,7 @@ Shape of one mapping:
 }
 ```
 
-`pickupLabel` is `null` when the tracker is not Linear. It is consumed by pickup-label resolution (`./pickup-label.md`, rule 1), not by KG-aware search skills.
+`pickupLabel` is the orchestrator's one Linear pickup-label setting, the same on every Linear mapping, and `null` when the tracker is not Linear. It is consumed by pickup-label resolution (`./pickup-label.md`, rule 1), not by KG-aware search skills. `tracker.team` is the mapping's key on the orchestrator: on a Linear mapping it is the Linear team key, while on a Jira mapping it is a name the admin chose, not a Jira project key.
 
 Resolve the hybrid-search tool as `mcp__<prefix>__<kg.searchTool>` from the response.
 
