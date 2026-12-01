@@ -188,10 +188,7 @@ read the epic description's `Design Decisions` index and follow it to the ADRs i
   in-flight work, burning a concurrency slot. Human-set values are `Ready` and
   `Plan Approved` (the latter only when the mapping's `autoApprovePlans` is
   `false`).
-- **Feature-node child filed without `AI-Implement Status` set, or with the wrong `AI-Implement Repo` value.** →
-  Silently **excluded from the group**: it neither gates its parent nor rolls up — it just quietly PRs to
-  the Default Branch on its own. Designate every intended child (non-empty Status + matching Repo). "It's
-  just a sub-task" and "the epic groups it" are the rationalizations that cause this.
+- **Feature-node child filed without `AI-Implement Status` set, or with the wrong `AI-Implement Repo` value.** → **Outside the group**, yet it **holds its parent**: the orchestrator never dispatches it into the tree, and once the designated children are done, the parent's closing work and the roll-up wait while it is open (`../feature-branch-grouping.md` §3). Designate every intended child (non-empty Status + matching Repo), and file work that should not hold the tree outside it. "It's just a sub-task" and "the epic groups it" are the rationalizations that cause this.
 - **`AI-Implement Status` set on the container Epic.** → Collapses the whole epic into a single feature
   branch. Keep tracking Epics un-designated; designate the Story feature node instead.
 - **Issue description rendered as raw markdown.** → Jira uses ADF; rely on the
@@ -210,11 +207,7 @@ Jira reached feature-branch parity with Linear in AI-Implement #64. The shape is
 and hierarchy differ.
 
 **Designation is a field, not a label — and there are two predicates. Keep them separate:**
-- **Group designation** (counts toward grouping — gates its parent, joins the ancestor chain, rolls up, can
-  be an auto-merge parent) = `AI-Implement Status` **set to any non-empty value** *and* `AI-Implement Repo`
-  = the mapping's Repo Field Value. This is **broader** than dispatch: a child already at `Implementing` /
-  `PR Ready` / `Done` is *still designated*, so a parent whose designated children are all terminal is
-  **feature-node-ready**, not "none designated → skip."
+- **Group designation** (counts toward grouping — gates its parent, joins the ancestor chain, rolls up, can be an auto-merge parent) = `AI-Implement Status` **set to any non-empty value** *and* `AI-Implement Repo` = the mapping's Repo Field Value. This is **broader** than dispatch: a child already at `Implementing` / `PR Ready` / `Done` is *still designated*, so a parent whose designated children are all terminal is **feature-node-ready**, not "none designated → skip", once no child without designation is still open.
 - **Candidate dispatch** (worked *this* poll) = `AI-Implement Status` ∈ {`Ready`, `Plan Approved`} + Repo
   match. Do **not** tell operators grouping needs Status = Ready — Ready is only for this poll's dispatch.
 
@@ -225,7 +218,7 @@ a held issue, with `Blocks` links doing the sequencing). `Plan Approved` is also
 when the mapping's `autoApprovePlans` is `false` and a finished plan is awaiting approval. Hand-parking a
 child in `Planning` to "designate without dispatching" hides it from pickup *and* burns a concurrency slot.
 
-**Terminal** = `fields.status.statusCategory.key === 'done'` (Done/Closed + Won't-Do/Cancelled).
+**Terminal** = `fields.status.statusCategory.key === 'done'` (Done/Closed + Won't-Do/Cancelled), or `AI-Implement Status` = `Merged`, which the orchestrator sets when the issue's PR merges.
 **Hierarchy** = `effectiveParentKey = native parent ?? Epic Link` (classic Epic Link is the best-effort
 fallback).
 

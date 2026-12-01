@@ -210,7 +210,9 @@ For agent-fixable gaps:
 2. Log one line: `💬 Agent comment posted on PR #{N} for gap: {one-line}`
 3. Do not merge — the PR will re-enter triage when the agent resolves and CI goes green
 
-For clear-cut conflicts:
+For a clear-cut conflict on a grouped child PR the orchestrator will heal, leave it. That is a child on a project with Auto-merge on (`list_projects` → `autoMerge`) that meets every condition bd-build-down §2i lists for the self-heal, among them `get_issue_dispatch_status` showing `mergeVerdict.verdict` = `approved` with `prUrl` naming this PR. Log one line: `⏳ Conflict on PR #{N} left to the orchestrator's resolution run`. If it is still conflicting with no new push the next time the session triages it, the run did not come or did not succeed: add it to the Tier 3 batch (Phase 5) for a human.
+
+For every other clear-cut conflict:
 1. Post a `git merge <base branch>` agent comment (the PR's base — feature branch for a grouped child, else the **Default Branch**)
 2. Log one line: `💬 Conflict resolution agent comment posted on PR #{N}`
 3. Do not merge
@@ -230,7 +232,7 @@ Re-resolve `{{IMPLEMENT_LABEL}}` per `../bd-shared/pickup-label.md` before assig
 
 bd-super-build-down files follow-up issues same as bd-build-down. Discovery of a scoped fix mid-session → new issue → `state: Todo` with `{{IMPLEMENT_LABEL}}`. Backlog only if the fix needs planning.
 
-**Fixes in a grouped tree (§4f) are different.** A fix that a child-PR review, a roll-up review, or a cross-repo review finds in a grouped tree is planned work. Draft it with the bd-build-up steps before you file it. Plan and verify anchors (bd-build-down item 1). File it as a child of the grouping parent, reopening the parent if Done and setting the roll-up PR to draft (item 3). For a cross-repo fix, file one issue per repo with the producer first and paste the producer's contract files into the consumer issue before labelling (item 4). Put the finding and learnings in the fix issue body and update the parent's build-down learnings comment (item 7). File the issue unlabelled. Add it to the Tier 3 batch (Phase 5) for approval. Label it only after the user approves. Never write it by hand.
+**Fixes in a grouped tree (§4f) are different.** A fix that a child-PR review, a roll-up review, or a cross-repo review finds in a grouped tree is planned work. Draft it with the bd-build-up steps before you file it. Plan and verify anchors (bd-build-down item 1). File it as a child of the grouping parent, reopening the parent if Done and setting the roll-up PR to draft (item 3). For a cross-repo fix, file one issue per repo with the producer first and paste the producer's contract files into the consumer issue before labelling (item 4). Put the finding and learnings in the fix issue body and update the parent's build-down learnings comment (item 7). File the issue unlabelled. Add it to the Tier 3 batch (Phase 5) for approval. Label it only after the user approves. Until then the unlabelled child holds the tree's closing work and roll-up (bd-build-down §2i): a fix the user declines is canceled, or moved out from under the parent, before the roll-up. Never write it by hand.
 
 Do not drop gaps silently. If a gap is not agent-fixable and not escalatable, file it. Silence is never the default.
 
@@ -263,16 +265,13 @@ bd-super-build-down treatment as a standalone PR: gap-analysis read, tier classi
 bd-smoke-jumper/verify, agent gap-fills, same merge criteria — before it merges into the group branch. The
 sandbox changes only where the change lands, not the standard it must meet.
 
-**Autonomous driving loop (bd-super-build-down owns this for grouped trees).** bd-super-build-down runs the
-unattended loop that drives a grouped tree to its completion gate. Repeat until all designated children are
-terminal:
+**Autonomous driving loop (bd-super-build-down owns this for grouped trees).** bd-super-build-down runs the unattended loop that drives a grouped tree to its completion gate. Repeat until all designated children are terminal and no child without the pickup signal is still open:
 1. **Poll** — list open child PRs (base = the group branch) and tracker child issue states.
 2. **Triage each open child PR** — assign tier, run bd-smoke-jumper, post agent comments for fixable gaps,
    merge when clean. Full per-child rigor applies (above).
 3. **Post-merge sweep** — internal roll-ups happen automatically. If a child is Done but its work is absent
    from the group branch, surface a roll-up conflict as a manual step (don't `@agent`).
-4. **Check completion** — all designated children terminal? → proceed to the completion checkpoint below.
-   Otherwise wait for the next cycle (agent gap-fills resolve before a child re-enters triage).
+4. **Check completion** — all designated children terminal, and no child without the pickup signal still open? → proceed to the completion checkpoint below. An open child without the signal holds the parent's closing work and the roll-up, so the top-of-tree PR never opens (`../bd-shared/feature-branch-grouping.md` §3, bd-build-down §2i): release or close it. Otherwise wait for the next cycle (agent gap-fills resolve before a child re-enters triage).
 
 **Completion checkpoint — required once all children land.** When every child has merged and the top-of-tree
 PR (`ai-implement/<mode>/<key> → base`) is open + green:
@@ -288,7 +287,7 @@ PR (`ai-implement/<mode>/<key> → base`) is open + green:
    top-of-tree PR for human review, and wait for explicit confirmation — in addition to the existing "never
    auto-merge" guardrail.
 
-(Applies on **both** trackers — Linear via {{IMPLEMENT_LABEL}}, Jira via a non-empty `AI-Implement Status` + matching `AI-Implement Repo` field; "terminal" = Linear Done/Cancelled or Jira `statusCategory` = done. See `../bd-shared/feature-branch-grouping.md`.)
+(Applies on **both** trackers — Linear via {{IMPLEMENT_LABEL}}, Jira via a non-empty `AI-Implement Status` + matching `AI-Implement Repo` field; "terminal" = Linear Done/Cancelled or Jira `statusCategory` = done or `AI-Implement Status` = `Merged`. See `../bd-shared/feature-branch-grouping.md`.)
 
 ---
 

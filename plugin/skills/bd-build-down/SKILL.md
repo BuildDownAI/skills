@@ -330,9 +330,7 @@ changes only where the change lands, not the standard it must meet.
 - **Sandbox posture for child PRs — lower the merge bar, but keep the load-bearing gates.** The child PR's
   blast radius is the feature branch; the whole feature still gets the top-of-tree human gate. So:
   - **Still drive gaps to standard** — post the `@agent` comment for every fixable ⚠️ gap, same as always.
-  - **Lower the *merge-blocking* bar.** A clean child PR with only a residual *non-load-bearing* gap
-    (cosmetic, edge case, polish) can merge now — **file the residual as a new child issue under the same
-    feature node** so it's caught before roll-up. Don't hold a contained PR for polish.
+  - **Lower the *merge-blocking* bar.** A clean child PR with only a residual *non-load-bearing* gap (cosmetic, edge case, polish) can merge now — **file the residual as a new child issue under the same feature node**, pickup-ready per the active adapter's **Follow-up filing** section, so it runs before roll-up. A residual filed without the pickup signal holds the tree until someone releases or closes it (cascade notes below). Don't hold a contained PR for polish.
   - **Relax merge-sequencing, file-overlap, and staleness** — overlap between two child PRs resolves inside
     the feature branch; Phase 2h ordering and the >5-day flag are advisory here, not blocking.
   - **Auth and migrations STILL escalate (§2d/§2e) — the feature branch is NOT an exemption.** Grouping
@@ -379,8 +377,7 @@ error. Always stage in this exact order:
 1. **Create the parent UNLABELED** — a labeled issue with zero children is indistinguishable from a
    leaf and dispatches standalone (seconds are enough to lose this race).
 2. **Create all children** as sub-issues, with every `blockedBy` relation.
-3. **Label the PARENT.** A labeled parent whose children exist but carry no label is a *waiting
-   parent* — the pipeline skips it until labeled children reach terminal states.
+3. **Label the PARENT.** A labeled parent whose children exist but carry no label is a *waiting parent* — the pipeline skips it while none of its children is labeled.
 4. **Then label the children.** Each now resolves its base to the parent's feature branch.
 
 If you find child PRs already based on the repo base branch, tear them down (close PR + delete
@@ -388,27 +385,14 @@ branch), fix labels in the order above, and re-release — retargeting after the
 
 **Cascade operational knowledge (from live grouped-tree campaigns):**
 
-- **Auto-merge is a separate opt-in.** Auto-merging child PRs into the feature branch is a
-  per-project flag (often defaulting off) and only ever merges PRs whose base is a grouping branch —
-  never the repo base (top-of-tree stays human-reviewed). Verify it's on before promising a
-  hands-off run.
-- **DIRTY sibling PRs self-heal — don't jump on them.** When parallel siblings overlap, the
-  second-merging child goes conflicting; the orchestrator dispatches a synthetic conflict-resolution
-  run (capped, typically 2 attempts) and the PR then auto-merges. `resolution in flight` in logs is
-  normal working state. Escalate only on explicit cap exhaustion ("leaving for a human"). Issues
-  whose bodies declare a machine-readable `## Files` section get *serialized at dispatch* on overlap
-  (`file-overlap` deferral) and rarely need recovery at all.
+- **Auto-merge is a separate opt-in.** Auto-merging child PRs into the feature branch is a per-project setting, off by default (`list_projects` reports it as `autoMerge`), and only ever merges PRs whose base is a grouping branch — never the repo base (top-of-tree stays human-reviewed). It merges only a child whose run left the approval mark. Verify it's on before promising a hands-off run.
+- **With Auto-merge on, a conflicting child PR heals itself — don't jump on it.** When parallel siblings overlap, the second-merging child goes conflicting; the auto-merge pass dispatches a conflict-resolution run (at most 2) and the PR then auto-merges. It does so only for a child it would merge: on a project that is not paused, a non-draft PR whose title starts with its issue key, whose run left the approval mark (`get_issue_dispatch_status` for its issue shows `mergeVerdict.verdict` = `approved` with `prUrl` naming this PR), with no blocking finding on its head, and, under the `claude-code-review-repository-fix` review process (`list_projects` → `reviewProcess`), a review check that passed on its current head. `resolution in flight` in logs is normal working state. Escalate only on cap exhaustion ("leaving for a human"). **With Auto-merge off**, or for a child the pass holds, no resolution run comes: post the merge-conflict comment (Phase 3) or resolve it by hand. Issues whose bodies declare a machine-readable `## Files` section get *serialized at dispatch* on overlap (`file-overlap` deferral) and rarely need recovery at all.
+- **An open child without the pickup signal holds the tree.** Once the labeled children are done, the parent's closing work and the roll-up wait while any child without the signal is open, and the poll's only sign is a log line (`../bd-shared/feature-branch-grouping.md` §3). Before filing anything under a grouping parent, ask whether the tree needs it: file work the tree does not need as a separate issue, and release or close every child before the roll-up.
 - **Merge or close roll-up PRs promptly.** Current orchestrators hold a parent whose top-of-tree PR
   is open; older versions re-dispatch it into no-op churn. Either way an open roll-up parks the tree.
-- **Re-dispatching a torn-down issue needs the orchestrator's dispatch-dedup cleared too.** The
-  dedup record (keyed by issue ID) survives tracker-side teardown, so a re-labeled issue is counted
-  as "needing planning" every poll but silently never dispatches. Fix: clear the dedup entry via the
-  orchestrator admin surface (e.g. `DELETE /api/dedup/<issue-id>`), or replace the issue with a
-  fresh one (new ID = no dedup history) — repoint `blockedBy` onto the new issue *before* canceling
-  the old so dependents are never transiently unblocked. Symptom: `Found N needing planning`
-  repeating across polls with no run starting.
+- **Re-dispatching a torn-down issue needs the orchestrator's dispatch-dedup cleared too.** The dedup record (keyed by issue ID) survives tracker-side teardown, so a re-labeled issue is counted as "needing planning" every poll but silently never dispatches. Fix: clear the dedup entry with the orchestrator's `clear_dispatch_dedup` tool (admin role), passing the tracker's issue id rather than its identifier (`get_issue_dispatch_status` shows it as `dedupEntry.issue_id`), or replace the issue with a fresh one (new ID = no dedup history) — repoint `blockedBy` onto the new issue *before* canceling the old so dependents are never transiently unblocked. Symptom: `Found N needing planning` repeating across polls with no run starting.
 
-(Applies on **both** trackers — Linear via {{IMPLEMENT_LABEL}}, Jira via a non-empty `AI-Implement Status` + matching `AI-Implement Repo` field; "terminal" = Linear Done/Cancelled or Jira `statusCategory` = done. See `../bd-shared/feature-branch-grouping.md`.)
+(Applies on **both** trackers — Linear via {{IMPLEMENT_LABEL}}, Jira via a non-empty `AI-Implement Status` + matching `AI-Implement Repo` field; "terminal" = Linear Done/Cancelled or Jira `statusCategory` = done or `AI-Implement Status` = `Merged`. See `../bd-shared/feature-branch-grouping.md`.)
 
 ---
 
@@ -612,9 +596,7 @@ When a fix is implemented locally in-session instead of through the coding-agent
 (operator direction, pipeline unavailable, or a fix to the pipeline itself — the pattern the
 AII-277/278/279 round validated):
 
-1. **File the issue first anyway** — a child under the driven parent where one exists,
-   **without** `{{IMPLEMENT_LABEL}}` (nothing should dispatch), with the finding/learning
-   inline in the body.
+1. **File the issue first anyway** — a child under the driven parent where one exists, **without** `{{IMPLEMENT_LABEL}}` (nothing should dispatch), with the finding/learning inline in the body. Under a grouping parent, the open child holds the parent's closing work and the roll-up until step 3 closes it (§2i); a fix that is not the tree's own work is filed as a separate issue instead.
 2. Implement locally (TDD; push to the PR branch under review where applicable — never to a
    pipeline-owned agent branch).
 3. Close with a **completion comment naming the commits**, mark Done, and update the parent's

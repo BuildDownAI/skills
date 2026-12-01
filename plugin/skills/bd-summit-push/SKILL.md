@@ -146,8 +146,7 @@ When the plan contains a parent/child **feature node** (`../bd-shared/feature-br
 graph is not "all PRs → base." Model the **cascade**:
 
 - Leaf children PR into their parent's **grouped branch** (`ai-implement/<mode>/<key>` — `feature` or `multi-issue`; same cascade either way, only the path segment differs), not the Default Branch.
-- A parent's **own closing work** is implicitly `Blocked by:` all its labelled children — it runs only
-  after they're terminal. Schedule it last on the parent's branch.
+- A parent's **own closing work** is implicitly `Blocked by:` all its labelled children, and by every child without the pickup signal while that child is open (`../bd-shared/feature-branch-grouping.md` §3), so it runs only once none of them is open. Schedule it last on the parent's branch.
 - **Internal roll-ups** (child feature branch → parent branch) are automatic direct merges, **not nodes
   that need scheduling**.
 - The **critical path runs *through* the feature node** and ends at the single **top-of-tree
@@ -156,7 +155,7 @@ graph is not "all PRs → base." Model the **cascade**:
   parent from being worked before a child carries `{{IMPLEMENT_LABEL}}`). Don't sequence a parent to merge to the Default Branch
   before its children.
 
-(Applies on **both** trackers — Linear via {{IMPLEMENT_LABEL}}, Jira via a non-empty `AI-Implement Status` + matching `AI-Implement Repo` field; "terminal" = Linear Done/Cancelled or Jira `statusCategory` = done. See `../bd-shared/feature-branch-grouping.md`.)
+(Applies on **both** trackers — Linear via {{IMPLEMENT_LABEL}}, Jira via a non-empty `AI-Implement Status` + matching `AI-Implement Repo` field; "terminal" = Linear Done/Cancelled or Jira `statusCategory` = done or `AI-Implement Status` = `Merged`. See `../bd-shared/feature-branch-grouping.md`.)
 
 ### Phase 3: One-Shot Quality Audit
 
