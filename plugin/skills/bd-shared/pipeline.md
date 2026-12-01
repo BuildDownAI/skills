@@ -32,9 +32,13 @@ without the pickup signal.
 questions, and fixes the acceptance bar when it plans. The body rules are in
 [`issue-body.md`](./issue-body.md).
 
-**The pickup signal is tracker-specific.** Linear uses a label; Jira uses a status field. Read
-the active adapter's **Pickup trigger** section. On Jira, setting only a label is a silent
-no-op.
+**The pickup signal is tracker-specific.** For Linear, the signal is the `{{IMPLEMENT_LABEL}}`
+label on any open issue (open = state type is not completed, canceled, or duplicate). An issue
+is held — not dispatched — by: (1) no `{{IMPLEMENT_LABEL}}` label, (2) a park (the orchestrator
+parks after three counted failures — `unpark_issue` clears it, re-adding the label does not), or
+(3) a blocked-by relation to another open issue. For Jira, the signal is the `AI-Implement
+Status` field; setting only a label is a silent no-op. Read the active adapter's **Pickup
+trigger** section.
 
 ## Wave release
 
@@ -82,9 +86,9 @@ default branch, and the tree rolls up to one human-reviewed `feature → base` P
 Children on a shared feature branch are **more** parallel-safe than free-standing issues, not
 less — they never collide on base. Normal file-overlap rules still apply between them.
 
-**Designation** means the pipeline label on Linear, and a non-empty `AI-Implement-Status` plus
-a matching Repo field on Jira. See the active adapter's **Feature-node grouping** section. The
-Linear pipeline label is resolved at session start — see `./pickup-label.md`.
+**Designation** means the pipeline label on Linear, and a non-empty `AI-Implement Status` plus
+a matching `AI-Implement Repo` field on Jira. See the active adapter's **Feature-node grouping**
+section. The Linear pipeline label is resolved at session start — see `./pickup-label.md`.
 
 ### Designation order
 
@@ -129,7 +133,7 @@ surfaces** — *"enable pagination on `/employees/`"*, *"…on `/assignments/`"*
 
 File them all, but give only the **first** the pickup signal. Pick the pilot with the smallest
 or best-understood surface; it sets the pattern. File the rest without the pickup signal, in a
-tree or out of one.
+tree or out of one. They are held until their bodies are updated and they get the signal.
 
 Then in bd-build-down, once the pilot's PR lands:
 

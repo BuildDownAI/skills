@@ -60,7 +60,7 @@ goal is to surface every overlap and force a decision before any new issue gets 
 
 ## Pickup trigger
 
-Release an issue with `state: Todo` + label `{{IMPLEMENT_LABEL}}` (resolved per `../pickup-label.md`). The pipeline picks it up within minutes. The orchestrator reads the label and any non-terminal state, so a Backlog issue with the label is picked up too. Hold an issue by leaving the label off, not by its state.
+Release an issue with label `{{IMPLEMENT_LABEL}}` (resolved per `../pickup-label.md`) on an open issue (state type is not completed, canceled, or duplicate). The pipeline picks it up within minutes. An issue is held — not dispatched — by any of three conditions: no `{{IMPLEMENT_LABEL}}` label; a park (the orchestrator parks after three counted failures — `unpark_issue` clears it, re-adding the label does not); or a blocked-by relation to another open issue. The state alone does not hold or release an issue — a labeled issue in `Backlog` or `Triage` dispatches on the next poll. Hold an issue by leaving the label off, not by its state.
 
 ## Wave staging
 
@@ -110,20 +110,14 @@ The "reference design context" link is for humans reviewing the PR, not for the 
 
 Match the user's reference to a Linear project via `list_projects`, list its issues via
 `list_issues` grouped by state, surface blockers, and identify bd-build-down readiness (issues
-in In Review or with open PRs).
+carrying the `Ready for Review` label or with open PRs).
 
 If the user asks "where's the design for X?" — fetch the project's `Design Decisions` document
 and follow it to the ADRs. Don't reconstruct the design from issue bodies.
 
 ## Feature-node grouping
 
-A **feature node** is a parent issue carrying the `{{IMPLEMENT_LABEL}}` label (resolved per `../pickup-label.md`) with ≥1 `{{IMPLEMENT_LABEL}}`-labelled
-child. It owns `ai-implement/feature/<key>`; its labelled **children PR into that feature branch**, not the
-Default Branch. The parent's own closing work is `Blocked by:` **all** its labelled children and runs
-**last**, on the parent's own feature branch. Recursive: a child that is itself a labelled parent gets its
-own feature branch cut from its parent's. Completed feature branches roll up automatically (internal levels
-via a direct `git merge`, the top of the tree as a human-reviewed `feature → base` PR
-`[ai-implement] Feature branch ready for review`).
+A **feature node** is a parent issue carrying the `{{IMPLEMENT_LABEL}}` label (resolved per `../pickup-label.md`) with ≥1 `{{IMPLEMENT_LABEL}}`-labelled child. It owns `ai-implement/feature/<key>`; its labelled **children PR into that feature branch**, not the Default Branch. The parent's own closing work waits for **all** its labelled children, and for every unlabelled child that is still open (`../feature-branch-grouping.md` §3), then runs **last**, on the parent's own feature branch. Recursive: a child that is itself a labelled parent gets its own feature branch cut from its parent's. Completed feature branches roll up automatically (internal levels via a direct `git merge`, the top of the tree as a human-reviewed `feature → base` PR `[ai-implement] Feature branch ready for review`).
 
 **Multi-issue mode.** A parent whose **description** carries a **fenced** `# ai-implement.yml` block with
 `feature_branch.mode: "multi-issue"` owns `ai-implement/multi-issue/<key>` instead — for grouping

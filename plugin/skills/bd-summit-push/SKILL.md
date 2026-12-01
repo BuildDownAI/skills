@@ -145,8 +145,7 @@ When the plan contains a parent/child **feature node** (`../bd-shared/feature-br
 graph is not "all PRs → base." Model the **cascade**:
 
 - Leaf children PR into their parent's **grouped branch** (`ai-implement/<mode>/<key>` — `feature` or `multi-issue`; same cascade either way, only the path segment differs), not the Default Branch.
-- A parent's **own closing work** is implicitly `Blocked by:` all its labelled children — it runs only
-  after they're terminal. Schedule it last on the parent's branch.
+- A parent's **own closing work** is implicitly `Blocked by:` all its labelled children, and by every child without the pickup signal while that child is open (`../bd-shared/feature-branch-grouping.md` §3), so it runs only once none of them is open. Schedule it last on the parent's branch.
 - **Internal roll-ups** (child feature branch → parent branch) are automatic direct merges, **not nodes
   that need scheduling**.
 - The **critical path runs *through* the feature node** and ends at the single **top-of-tree
@@ -155,7 +154,7 @@ graph is not "all PRs → base." Model the **cascade**:
   (`../bd-shared/pipeline.md` § Wave release). The blocking relations sequence the children. Don't
   sequence a parent to merge to the Default Branch before its children.
 
-(Applies on **both** trackers — Linear via {{IMPLEMENT_LABEL}}, Jira via a non-empty `AI-Implement-Status` + matching Repo field; "terminal" = Linear Done/Cancelled or Jira `statusCategory` = done. See `../bd-shared/feature-branch-grouping.md`.)
+(Applies on **both** trackers — Linear via {{IMPLEMENT_LABEL}}, Jira via a non-empty `AI-Implement Status` + matching `AI-Implement Repo` field; "terminal" = Linear Done/Cancelled or Jira `statusCategory` = done or `AI-Implement Status` = `Merged`. See `../bd-shared/feature-branch-grouping.md`.)
 
 ### Phase 3: Issue Quality Audit
 
@@ -271,7 +270,7 @@ Pull state of everything in flight:
 
 - **Open PRs** via GitHub MCP (`list_pull_requests`, `get_pull_request`, `get_pull_request_status`, `get_pull_request_files`)
 - **Issues in `In Progress`** or carrying the `AI-Working` label, via tracker MCP
-- **Issues in `Todo`** with `{{IMPLEMENT_LABEL}}` (queued but not yet picked up)
+- **Open issues with `{{IMPLEMENT_LABEL}}`** (excluding `AI-Planning`, `AI-Working`, `Ready for Review`) — queued but not yet picked up; includes labeled issues in any open state
 
 ### Phase 2: Architectural Risk Scan
 
@@ -368,7 +367,7 @@ This table captures known failure modes the AI coding agent has hit on this code
 **Jira-style (projected — full adaptation tracked in AII-149):**
 - MCP binding: the Atlassian connector found by session-start step 4 (`tracker.kind: jira` in the binding)
 - Description updates: `editJiraIssue` scoped to `description` field; `issuelinks` for `blockedBy`/`relatedTo`
-- Wave state: no direct `state` field — use `transitionJiraIssue` + `AI-Implement-Status` custom field for pipeline gating. Human-set values are exactly two: `Ready` (dispatch now) or **unset** (held). `Planning`/`Implementing`/`PR Ready` are orchestrator-owned — hand-setting them hides the issue from pickup and burns a concurrency slot
+- Wave state: no direct `state` field — use `transitionJiraIssue` + `AI-Implement Status` custom field for pipeline gating. Human-set values are `Ready` (dispatch now), `Plan Approved` (advance past `Awaiting Approval`, only when `autoApprovePlans` is `false` in the mapping), or **unset** (held). `Planning`/`Implementing`/`PR Ready` are orchestrator-owned — hand-setting them hides the issue from pickup, so it never runs
 
 ### Filing states (aligned with bd-build-up)
 

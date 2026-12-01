@@ -90,7 +90,7 @@ Determine which PRs to smoke-test.
 3. Standalone: present list and confirm. Invoked autonomously: proceed without confirmation.
 
 **Auto-detect:** the user says "smoke-jump" with no args:
-1. Tracker MCP `list_issues` with `state: "In Review"`
+1. Tracker MCP `list_issues` with `label: "Ready for Review"`
 2. Cross-reference with open PRs via GitHub MCP
 3. These are the PRs most likely to need smoke testing
 4. Standalone: confirm the list. Autonomous: proceed.
@@ -202,7 +202,7 @@ targets a feature branch, not the repo base. Two implications for what you're ac
   for review`) is the highest-value smoke target: smoke-test the **whole integrated feature branch** before
   a human merges it. bd-super-build-down dispatches exactly this before surfacing that PR for human merge.
 
-(Applies on **both** trackers — Linear via {{IMPLEMENT_LABEL}}, Jira via a non-empty `AI-Implement-Status` + matching Repo field; "terminal" = Linear Done/Cancelled or Jira `statusCategory` = done. See `../bd-shared/feature-branch-grouping.md`.)
+(Applies on **both** trackers — Linear via {{IMPLEMENT_LABEL}}, Jira via a non-empty `AI-Implement Status` + matching `AI-Implement Repo` field; "terminal" = Linear Done/Cancelled or Jira `statusCategory` = done or `AI-Implement Status` = `Merged`. See `../bd-shared/feature-branch-grouping.md`.)
 
 ---
 
