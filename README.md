@@ -181,6 +181,7 @@ Which channel you're on depends on how you installed:
 |---|---|---|
 | `builddown` | **Stable** — pinned to the latest release tag | `marketplace add BuildDownAI/skills` + `install builddown@builddown` |
 | `builddown-dev` | **Dev** — tracks `testing` | `marketplace add BuildDownAI/skills` + `install builddown-dev@builddown` |
+| `builddown-v1` | **Frozen** — skills v1.4.0, for AI-Implement v1.1.0; Claude Code only, no fixes | `marketplace add BuildDownAI/skills` + `install builddown-v1@builddown` |
 | — | Pin to a specific tag | `./install.sh --from-git <url>@v1.0.0` |
 | — | Unversioned | `./install.sh` from a checkout, or manual copy |
 
@@ -188,25 +189,35 @@ Which channel you're on depends on how you installed:
 
 #### Moving between channels
 
-Your channel is the plugin you installed: `builddown` (Stable) or `builddown-dev` (Dev). Releases in this repo cannot switch it for you — switching is something you do locally.
+Your channel is the plugin you installed: `builddown` (Stable), `builddown-dev` (Dev) or `builddown-v1` (frozen, for AI-Implement v1.1.0). Releases in this repo cannot switch it for you — switching is something you do locally.
 
 To move from Dev to Stable:
 
 ```
-/plugin marketplace remove builddown
-/plugin marketplace add BuildDownAI/skills
-/plugin install builddown@builddown
+claude plugin marketplace remove builddown
+claude plugin marketplace add BuildDownAI/skills
+claude plugin install builddown@builddown
 ```
 
 To move to Dev:
 
 ```
-/plugin marketplace remove builddown
-/plugin marketplace add BuildDownAI/skills
-/plugin install builddown-dev@builddown
+claude plugin marketplace remove builddown
+claude plugin marketplace add BuildDownAI/skills
+claude plugin install builddown-dev@builddown
 ```
 
 If you added `BuildDownAI/skills#testing` before, move to Dev the same way. The `testing` branch now carries the same catalog as `main`, so `builddown@builddown` from it is Stable, and its next update replaces your Dev skills with the release.
+
+To stay on AI-Implement v1.1.0 (Claude Code only), install `builddown-v1`, which is skills v1.4.0 and gets no fixes:
+
+```
+claude plugin marketplace remove builddown
+claude plugin marketplace add BuildDownAI/skills
+claude plugin install builddown-v1@builddown
+```
+
+Its skills are set up by running `bd-project-setup` in your project, as the [v1.4.0 README](https://github.com/BuildDownAI/skills/blob/v1.4.0/README.md) describes, not by the connector setup above.
 
 > **Removing a marketplace uninstalls the plugins installed from it.** The third line is not optional — without it you'll have no skills installed.
 
