@@ -2,16 +2,16 @@
 
 **Status:** open. `testing` is not merged to `main` on any schedule tied to this work. The operator cuts the release when other work is ready too. This file records what the release will contain and what must be decided at that moment.
 
-**Rule for contributors and agents:** do not propose or perform a `testing` → `main` merge, tag, or catalog repoint as part of feature work. Append to this file instead. The release procedure itself is in `CLAUDE.md` → *Cutting a release*.
+**Rule for contributors and agents:** do not propose or perform a `testing` → `main` merge, tag, or catalog repoint as part of feature work. Append to this file instead. The release procedure itself is in [`CLAUDE.md` → Cutting a release](../CLAUDE.md#cutting-a-release).
 
 ## State at time of writing
 
 | Item | Value |
 |---|---|
 | `main` plugin version | `1.4.0`, tag `v1.4.0` |
-| `testing` plugin version | `1.5.38` at `c63a386`; see the notes at the end for later changes |
-| Commits on `testing` not on `main` | 141 |
-| Release tag the merge will need | `vX.Y.Z` where `X.Y.Z` is what `testing` carries at merge time |
+| `testing` plugin version | none since BDS-95, which removed the version from `plugin.json`; the last a PR set was `1.5.48` (#170) |
+| Commits on `testing` not on `main` | 203 at `0f28cba` |
+| Release tag the merge will need | `v2.0.0`, chosen at the cut (decision 1) |
 
 ## What the release carries
 
@@ -68,11 +68,11 @@ Grouped by skill. One line per landed PR.
 
 ## Decisions to make at release time
 
-1. **Version.** Confirm `plugin/.claude-plugin/plugin.json` on `testing` is the intended release version. `main` is `1.4.0`; the first content PR set the target to `1.5.0`, so the tag is `v1.5.x`.
-2. **Catalog repoint.** After the merge and tag, open a `main`-only PR. Change the `builddown` entry's `ref` to the new tag and refresh its description, which still names `bd-project-setup`. Add the frozen `builddown-v1` entry: `git-subdir` at `ref: v1.4.0` and `sha: 24b242e1e0d7eec1533960a4756d5991ce1d1be1`, its description saying it is for AI-Implement v1.1.0, gets no fixes, and is installed instead of `builddown`, not beside it. Leave the `builddown-dev` entry unchanged. Then back-merge `main` into `testing` (`CLAUDE.md` → *Cutting a release*, step 4); since BDS-94 the two catalogs are identical, so the back-merge carries the repoint to `testing`.
+1. **Version.** The number is chosen at the cut ([`CLAUDE.md` → The version](../CLAUDE.md#the-version--set-once-per-release)). The skills major follows AI-Implement's, so this release is `2.0.0`, for AI-Implement 2.x, and the tag is `v2.0.0`. Since BDS-95 the number lives only on the `builddown` catalog entry, set in decision 2.
+2. **Catalog repoint.** After the merge and tag, open a `main`-only PR. Change the `builddown` entry's `ref` to the new tag, set its `version` to `2.0.0` beside the `ref` (since BDS-95, the only place Stable's number lives), and refresh its description, which still names `bd-project-setup`. Add the frozen `builddown-v1` entry: `git-subdir` at `ref: v1.4.0` and `sha: 24b242e1e0d7eec1533960a4756d5991ce1d1be1`, with no `version` (that tag's own `plugin.json` says `1.4.0`, and a version in both places lets `plugin.json` win silently), its description saying it is for AI-Implement v1.1.0, gets no fixes, and is installed instead of `builddown`, not beside it. Leave the `builddown-dev` entry unchanged, with no `version`. Then back-merge `main` into `testing` ([`CLAUDE.md` → Cutting a release](../CLAUDE.md#cutting-a-release), step 4); since BDS-94 the two catalogs are identical, so the back-merge carries the repoint to `testing`.
 3. **No binding in `CLAUDE.md`.** Since #121 this repo carries no orchestrator or tracker binding and no `.mcp.json`; nothing to confirm for `main`. The legacy `kg.*` block is retired now, not after a release (ADR 0002): no release ever shipped it.
 4. **README channel text.** *Versions and channels* describes Stable and Dev. Add the `builddown-v1` row with the release (Stable for AI-Implement v1.1.0, frozen), and confirm nothing else needs to change for the new tag.
-5. **GitHub release notes.** Use the *What the release carries* list above as the draft.
+5. **GitHub release notes.** Use the *What the release carries* list above as the draft, and name the lowest AI-Implement version the release needs, v2.0.0, as every skills release does from this one on ([`CLAUDE.md` → The version](../CLAUDE.md#the-version--set-once-per-release)).
 6. **Catalog: add the Dev entry.** Done early on 2026-09-25 in a `main`-only catalog PR (#144, merge `8661308`). Nothing to do at release: confirm that `main`'s `.claude-plugin/marketplace.json` still holds this entry next to `builddown`:
 
    ```json
@@ -88,7 +88,7 @@ Grouped by skill. One line per landed PR.
    }
    ```
 
-7. **Auto-sync test.** Run on 2026-12-01. The control is Plugins › Add › Manage marketplaces, the marketplace's `…` menu: **Check for updates**, **Sync automatically** ("Re-syncs on GitHub changes", on by default) and **Remove**. With Sync automatically on, the marketplace was still at `main`'s `8661308` (2026-09-25): no `testing` change started a sync, and neither did `main`'s direct push on 2026-10-19 (Anthropic's help center says a direct push does not, for organization marketplaces). **Check for updates** synced the marketplace to `main`'s head, but the installed `builddown-dev` stayed at `1.5.31`; only removing the marketplace (which uninstalls its plugins) and adding it again offered `1.5.48`. Still open: whether claude.ai updates an installed plugin whose catalog entry is unchanged, which the next `plugin/` change on `testing` tests (Check for updates, then a 30-minute wait). Settle how a chat user receives a new version before the release.
+7. **claude.ai updates.** Tested on 2026-12-01. The control is Plugins › Add › Manage marketplaces, the marketplace's `…` menu: **Check for updates**, **Sync automatically** ("Re-syncs on GitHub changes", on by default) and **Remove**. With Sync automatically on, the marketplace was still at `main`'s `8661308` (2026-09-25): no `testing` change started a sync, and neither did `main`'s direct push on 2026-10-19. **Check for updates** synced the marketplace to `main`'s head, but the installed `builddown-dev` stayed at `1.5.31`; only removing the marketplace (which uninstalls its plugins) and adding it again offered `1.5.48`. Anthropic's docs do not say what updates a plugin in a marketplace added from a repository, and public reports on its Claude Code tracker match what we saw: claude.ai keeps a `git-subdir` source as it was at the marketplace's last sync until the marketplace repository itself changes ([#101242](https://github.com/anthropics/claude-code/issues/101242)), and Sync automatically fires on a merged pull request that bumps a version on the default branch, not on a push ([#93825](https://github.com/anthropics/claude-code/issues/93825)). So Dev on claude.ai is not expected to update in place, before or after BDS-95. At the release: put a claude.ai account on `builddown` before the cut, run **Check for updates** after the catalog PR (decision 2) merges, and check a `builddown-dev` install at the same time. A plugin newly added to a catalog may not appear until the marketplace is re-added ([#101930](https://github.com/anthropics/claude-code/issues/101930)), which bears on `builddown-v1`. The README offers only **Check for updates**, not removing and re-adding.
 
 ## Items to append
 
@@ -108,3 +108,4 @@ Add a dated line here whenever `testing` gains something the release will need.
 - 2026-11-20 — Issue contract rewritten (lands at `1.5.47`): one size rule (split at 7 countable files or 7 criteria, or state why the issue stays whole; the linter warns at 7 and fails at 12); body rules in `issue-body.md` (verified facts, named adjacent changes, six or fewer checkable criteria, closed decisions, the acceptance bar fixed at planning); "do not script" wins over complete code blocks; the linter runs when a shell exists and by reading otherwise; `bd-summit-push` holds an issue instead of scoring it 1 to 5; a feature-branch tree is released at filing while a standalone chain keeps hand release.
 - 2026-11-21 — `bd-iterate` added (lands at `1.5.47`) as a prototype: build toward a goal in waves, each wave one feature tree that ends at a checkpoint a person tests on a preview or a local run; state is kept in an `Iteration record` document in the tracker. Not yet run against a project. Release decision to add: ship it, hold it back, or mark it experimental in the README.
 - 2026-12-01 — BDS-94: `testing`'s catalog made identical to `main`'s, so a back-merge is safe and carries each release's repoint to `testing`. The `#testing` and `#<ref>` install routes are retired: `builddown@builddown` from `testing`'s catalog is now Stable. Decision 2 now back-merges and adds the frozen `builddown-v1` entry; decision 7 records the claude.ai update test.
+- 2026-12-01 — BDS-95: `plugin.json` carries no version and `bd-shared/VERSION` is gone, so Dev installs update by commit and Stable takes its number from the `builddown` catalog entry; session start names the plugin from Claude Code's install path; Plugin checks fails a version that would pin Dev; the version model is in `CLAUDE.md` → The version and ADR 0004. Decisions 1, 2, 5 and 7 updated.

@@ -96,9 +96,9 @@ Call `mcp__<prefix>__get_project_binding()` with no arguments. The answer is the
 
 - **Otherwise:** the entry whose `repo` equals the hint is the `active` mapping; with no hint there is none. Print one line: `binding: <owner>/<repo> → team <tracker.team> (<tracker.kind>)` when active, or `binding: <N> mappings (<team keys, comma-separated>)` when not.
 
-  Then read `version` from the loaded plugin's own `.claude-plugin/plugin.json` (the plugin directory this skill file lives in; in a checkout of the skills repo that is `plugin/.claude-plugin/plugin.json`). In a chat session that file is not mounted; read `../bd-shared/VERSION` instead (one line, committed next to this file; CI keeps it equal to `plugin.json`). If neither is readable, print `version unknown` in its place. Print: `builddown <version> · orchestrator <orchestratorUrl> · project <team>/<owner>/<repo>` when an active mapping exists, or `builddown <version> · orchestrator <orchestratorUrl> · projects <team keys>` when not. Examples:
-  `builddown 1.5.29 · orchestrator https://ai-implement-testing-orchestrator.fly.dev · project BDS/BuildDownAI/skills`
-  `builddown 1.5.29 · orchestrator https://ai-implement-testing-orchestrator.fly.dev · projects AII, KGB, DOC, KGA, BDS`
+  Then name the plugin from the path you read this file from. When Claude Code installed the plugin from a marketplace, that path reads `…/cache/<marketplace>/<entry>/<version>/skills/bd-shared/session-start.md` (Claude Code's plugin cache, in `~/.claude/plugins/` unless it has been moved), where `<entry>` is the plugin installed (`builddown` or `builddown-dev`) and `<version>` is the version Claude Code recorded: the release number for `builddown`, the commit for `builddown-dev`. Name it `<entry> <version>`, and when `<version>` is a commit (12 hexadecimal characters, a hyphen, then 8 more for the plugin's path), cut it to its first 7 characters. On any other path (a chat session, a copy synced from claude.ai, a checkout, an `install.sh` install) no version is recorded where a skill can read it, so name it `builddown`. Print: `<plugin> · orchestrator <orchestratorUrl> · project <team>/<owner>/<repo>` when an active mapping exists, or `<plugin> · orchestrator <orchestratorUrl> · projects <team keys>` when not. Examples:
+  `builddown 2.0.0 · orchestrator https://ai-implement-testing-orchestrator.fly.dev · project BDS/BuildDownAI/skills`
+  `builddown-dev 062a895 · orchestrator https://ai-implement-testing-orchestrator.fly.dev · projects AII, KGB, DOC, KGA, BDS`
 
 ## Step 4 — Tracker connector check
 
