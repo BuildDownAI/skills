@@ -286,7 +286,7 @@ Replace `<plugin>` with `builddown` or `builddown-dev`.
 If installed with symlinks (the default):
 
 ```bash
-cd BuildDownAI-skills && git pull
+cd builddown-skills && git pull
 ```
 
 If installed with `--copy`, re-run `./install.sh --copy --force` after pulling.
@@ -297,7 +297,7 @@ If installed with `--copy`, re-run `./install.sh --copy --force` after pulling.
 ./install.sh --uninstall
 ```
 
-This only removes skills whose names match this repo's `skills/*/` directories, and (in symlink mode) only if the symlink still points into this clone — it won't touch unrelated skills you've installed.
+This only removes skills whose names match this repo's `plugin/skills/*/` directories, and (in symlink mode) only if the symlink still points into this clone — it won't touch unrelated skills you've installed.
 
 ---
 
