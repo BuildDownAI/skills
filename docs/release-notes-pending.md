@@ -10,7 +10,7 @@
 |---|---|
 | `main` plugin version | `1.4.0`, tag `v1.4.0` |
 | `testing` plugin version | none since BDS-95, which removed the version from `plugin.json`; the last a PR set was `1.5.48` (#170) |
-| Commits on `testing` not on `main` | 203 at `0f28cba` |
+| Commits on `testing` not on `main` | 158 at `0f28cba` |
 | Release tag the merge will need | `v2.0.0`, chosen at the cut (decision 1) |
 
 ## What the release carries
