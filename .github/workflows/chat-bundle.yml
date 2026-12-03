@@ -6,9 +6,11 @@ on:
       - testing
     paths:
       - plugin/**
+      - .claude-plugin/marketplace.json
   pull_request:
     paths:
       - plugin/**
+      - .claude-plugin/marketplace.json
       - .github/workflows/chat-bundle.yml
 
 permissions:
@@ -20,21 +22,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Read version
-        id: version
+      - name: Check that nothing pins a version for Dev
+        # Claude Code takes a plugin's version from plugin.json first, then from its catalog entry, and only then from the commit.
+        # A version in plugin.json, or on the builddown-dev entry, holds every Dev install on one copy, so the release number goes on the builddown entry alone.
         run: |
-          VERSION=$(jq -r .version plugin/.claude-plugin/plugin.json)
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-
-      - name: Check VERSION file
-        # Chat reads the plugin version from this file; plugin.json is not mounted there.
-        run: |
-          want="${{ steps.version.outputs.version }}"
-          got="$(tr -d '[:space:]' < plugin/skills/bd-shared/VERSION)"
-          if [ "$got" != "$want" ]; then
-            echo "::error file=plugin/skills/bd-shared/VERSION::VERSION is '$got'; set it to the plugin.json version '$want'"
-            exit 1
+          # Both files must parse, since a parse error exits non-zero and the checks below would read it as "no version".
+          jq empty plugin/.claude-plugin/plugin.json .claude-plugin/marketplace.json
+          bad=0
+          if jq -e 'has("version")' plugin/.claude-plugin/plugin.json > /dev/null; then
+            echo "::error file=plugin/.claude-plugin/plugin.json::plugin.json sets a version, which holds every install on one copy. Remove it; the release number goes on the builddown catalog entry."
+            bad=1
           fi
+          if jq -e '[.plugins[] | select(.name == "builddown-dev") | has("version")] | any' .claude-plugin/marketplace.json > /dev/null; then
+            echo "::error file=.claude-plugin/marketplace.json::The builddown-dev catalog entry sets a version, which holds every Dev install on one copy. Remove it."
+            bad=1
+          fi
+          test "$bad" = 0
 
       - name: Check skill frontmatter
         # The claude.ai plugin upload rejects a description that contains an XML-looking tag.

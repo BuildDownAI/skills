@@ -45,19 +45,22 @@ Every new or changed `SKILL.md` must declare `metadata.client` and `metadata.req
 
 `testing` and `main` have different jobs. Keep the branch-specific rules below separate.
 
+### The version — set once per release
+
+- **No PR into `testing` sets a version.** `plugin/.claude-plugin/plugin.json` carries none, and neither does the `builddown-dev` catalog entry, so Claude Code takes Dev's version from the commit and every merge to `testing` reaches Dev installs on their next update. A version in either place would hold every Dev install on one copy; Plugin checks fails a PR that adds one.
+- **A release's number is chosen when it is cut** and lives in one place: the `builddown` catalog entry's `version`, beside its `ref` ([Cutting a release](#cutting-a-release), step 3).
+- **The major follows AI-Implement's major.** Skills 2.x are for AI-Implement 2.x. A change that would break the skills' users ships first as a deprecation in a minor, the old path still working with a notice, and is removed at AI-Implement's next major. When AI-Implement takes a major the skills do not need, the skills take it too.
+- **Minors and patches are the skills' own.** A minor is new capability or a deprecation; a patch is fixes only. Each release's notes name the lowest AI-Implement version it needs, and a skill that needs a newer orchestrator tool checks for it by name first and names the AI-Implement version that adds it.
+- Why this model, and what it replaced (a patch bump in every PR): [ADR 0004](docs/adr/0004-the-skills-major-follows-ai-implements-and-only-releases-carry-a-number.md).
+
 ### The catalog — the same file on both branches
 
-- `.claude-plugin/marketplace.json` is byte-identical on `testing` and `main`. Its `builddown` entry (Stable) pins `git-subdir` `ref` to the release tag, and its `builddown-dev` entry (Dev) uses `ref: testing`. Keep the URL explicit: `https://github.com/BuildDownAI/skills.git`.
+- `.claude-plugin/marketplace.json` is byte-identical on `testing` and `main`. Its `builddown` entry (Stable) pins `git-subdir` `ref` to the release tag and, from v2.0.0 on, carries the release number in `version` (v1.4.0's number is in that tag's own `plugin.json`). Its `builddown-dev` entry (Dev) uses `ref: testing` and carries no `version`. Keep the URL explicit: `https://github.com/BuildDownAI/skills.git`.
 - It changes only in a release's catalog PR on `main` (step 3 below), and the back-merge (step 4) carries the change to `testing`. A PR into `testing` leaves it alone, so the two copies never differ.
 
 ### On `testing` — where every change lands
 
-- **Any change to `plugin/skills/**` (or other shipped plugin content) must change `version` in [`plugin/.claude-plugin/plugin.json`](plugin/.claude-plugin/plugin.json) and in `plugin/skills/bd-shared/VERSION` in the *same* PR.** The plugin `version` is the only signal that tells `/plugin update` to pull new content.
-- **Compute the new version from `main`, not from the previous `testing` value.** Read `main`'s version first (a shallow clone needs the fetch): `git fetch origin main --depth=1 && git show origin/main:plugin/.claude-plugin/plugin.json`
-  1. **Release target, set once per cycle.** If `testing` still carries `main`'s version, set the target: `main` + `0.1.0` for additive or backward-compatible work, `main` + `1.0.0` for a breaking change. This happens **once** between releases, however many PRs land. A later breaking PR may raise a minor target to the major target (`1.5.x` → `2.0.0`); nothing raises the same level twice.
-  2. **Patch per PR.** Every later PR that changes shipped content adds `0.0.1`. A PR that touches no shipped content leaves the version alone.
-
-  Worked example: `main` is `1.4.0`. The first content PR sets `1.5.0`; the next two set `1.5.1` and `1.5.2`; the release is tagged `v1.5.2`. `testing` never reaches `1.6.0` before a release.
+- Every change lands here first, by PR, and leaves the version alone ([The version](#the-version--set-once-per-release), above).
 
 ### On `main` — where releases live
 
@@ -65,7 +68,7 @@ Every new or changed `SKILL.md` must declare `metadata.client` and `metadata.req
 
 ### Cutting a release
 
-1. Merge `testing` → `main` with a merge commit (no extra version bump commit).
-2. Create/push annotated tag `vX.Y.Z`, where `X.Y.Z` is the version `testing` carries at merge time. Publish the GitHub release from that tag.
-3. Repoint `main` catalog `ref` to that tag in a `main`-only PR: change the `builddown` entry's `ref`, plus any one-time catalog change `docs/release-notes-pending.md` lists for the release; leave `builddown-dev` unchanged.
+1. Merge `testing` → `main` with a merge commit. There is nothing to bump: the number is set once, on the catalog entry in step 3.
+2. Choose the number by [The version](#the-version--set-once-per-release) above. Create and push the annotated tag `vX.Y.Z`, and publish the GitHub release from it, its notes naming the lowest AI-Implement version the release needs.
+3. Repoint `main` catalog in a `main`-only PR: set the `builddown` entry's `ref` to the tag and its `version` to `X.Y.Z`, plus any one-time catalog change `docs/release-notes-pending.md` lists for the release; leave `builddown-dev` unchanged, with no `version`.
 4. Back-merge `main` into `testing` with a merge commit (base `testing`, head `main`), so the repoint reaches `testing` and `main` stays an ancestor of `testing`. Afterwards `git diff origin/main origin/testing -- .claude-plugin/marketplace.json` prints nothing.

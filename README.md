@@ -149,7 +149,7 @@ Three steps to use BuildDown skills in a claude.ai chat project:
 
 3. **Optional: add `repo: <owner>/<name>` to the chat project's instructions.** The skills read every project mapping from the orchestrator at session start, so a chat works against all of them. Read-only skills (KG search, system questions) never need a repo. A skill that files issues or lands pull requests takes its target from the prompt, then from this line, and otherwise asks once which team, listing the mappings.
 
-At the start of each session the skills print the plugin version and the orchestrator they resolved. You can confirm the right plugin and connector are active.
+At the start of each session the skills print the orchestrator they resolved, so you can confirm the right connector is active. The same line names the plugin: a Claude Code marketplace install also shows its channel and installed version, and chat or any other install shows `builddown` with no version (see [Versions and channels](#versions-and-channels)).
 
 > **Migrated from zip?** If you uploaded the zip before, you have a `builddown` plugin under "Created by you" on claude.ai. Remove it there. In Claude Code, the marketplace copy loads instead of `builddown@synced`.
 
@@ -184,7 +184,7 @@ Which channel you're on depends on how you installed:
 | — | Pin to a specific tag | `./install.sh --from-git <url>@v1.0.0` |
 | — | Unversioned | `./install.sh` from a checkout, or manual copy |
 
-A version changes only when `plugin.json` changes. **Stable** only changes when a new version ships. **Dev** follows `testing` and can change at any time, including in ways that haven't been through a release. Check which version you have with `/plugin list --enabled`.
+**Stable** changes only when a release ships, and its version is the release number. **Dev** follows `testing`: its version is the commit it installed, and every new commit on `testing` is an update, including changes that haven't been through a release and some that change nothing in the skills. Check which version you have with `/plugin list --enabled`; for a Claude Code marketplace install, the line session start prints after `binding:` shows it too (`builddown 2.0.0`, `builddown-dev 062a895`).
 
 #### Moving between channels
 
@@ -286,7 +286,7 @@ Replace `<plugin>` with `builddown` or `builddown-dev`.
 If installed with symlinks (the default):
 
 ```bash
-cd BuildDownAI-skills && git pull
+cd builddown-skills && git pull
 ```
 
 If installed with `--copy`, re-run `./install.sh --copy --force` after pulling.
@@ -297,7 +297,7 @@ If installed with `--copy`, re-run `./install.sh --copy --force` after pulling.
 ./install.sh --uninstall
 ```
 
-This only removes skills whose names match this repo's `skills/*/` directories, and (in symlink mode) only if the symlink still points into this clone — it won't touch unrelated skills you've installed.
+This only removes skills whose names match this repo's `plugin/skills/*/` directories, and (in symlink mode) only if the symlink still points into this clone — it won't touch unrelated skills you've installed.
 
 ---
 
