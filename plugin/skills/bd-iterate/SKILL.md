@@ -77,8 +77,7 @@ Show the person the checkpoint and the wave in one short message: the checkpoint
 ### 3. File the wave
 
 One wave is one feature tree. File a parent issue for the milestone with an empty task of its own, then the wave's issues as its children, each per `issue-body.md` and `issue-shape.md`.
-Run the filing check on every child. Set blocking relations between children that touch the same file. Then designate the whole tree in one pass, parent first, per `pipeline.md`
-§ Wave release.
+Run the filing check on every child. Set blocking relations between children that touch the same file. Then designate the whole tree in one pass, parent first, per `pipeline.md` § Wave release.
 
 The tree gives the wave one integrated branch and one top-of-tree PR. That PR is the checkpoint: its preview, or a checkout of its branch, is what the person tests.
 
@@ -143,6 +142,5 @@ These are open questions for the runs that test it. Note what you see in the log
 
 - Whether three to six issues is the right wave size.
 - Whether one tree per wave is better than one long-lived tree for the whole goal with a roll-up at each milestone.
-- Whether a fix filed under a parent whose top-of-tree PR is open behaves as described in
-  `bd-super-build-down`.
+- Whether a fix filed under a parent whose top-of-tree PR is open behaves as described in `bd-super-build-down`.
 - How the loop should feel when the person is present for the whole wave, compared with when they come back hours later.
