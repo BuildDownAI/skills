@@ -45,6 +45,11 @@ Every new or changed `SKILL.md` must declare `metadata.client` and `metadata.req
 
 `testing` and `main` have different jobs. Keep the branch-specific rules below separate.
 
+### The catalog — the same file on both branches
+
+- `.claude-plugin/marketplace.json` is byte-identical on `testing` and `main`. Its `builddown` entry (Stable) pins `git-subdir` `ref` to the release tag, and its `builddown-dev` entry (Dev) uses `ref: testing`. Keep the URL explicit: `https://github.com/BuildDownAI/skills.git`.
+- It changes only in a release's catalog PR on `main` (step 3 below), and the back-merge (step 4) carries the change to `testing`. A PR into `testing` leaves it alone, so the two copies never differ.
+
 ### On `testing` — where every change lands
 
 - **Any change to `plugin/skills/**` (or other shipped plugin content) must change `version` in [`plugin/.claude-plugin/plugin.json`](plugin/.claude-plugin/plugin.json) and in `plugin/skills/bd-shared/VERSION` in the *same* PR.** The plugin `version` is the only signal that tells `/plugin update` to pull new content.
@@ -53,18 +58,14 @@ Every new or changed `SKILL.md` must declare `metadata.client` and `metadata.req
   2. **Patch per PR.** Every later PR that changes shipped content adds `0.0.1`. A PR that touches no shipped content leaves the version alone.
 
   Worked example: `main` is `1.4.0`. The first content PR sets `1.5.0`; the next two set `1.5.1` and `1.5.2`; the release is tagged `v1.5.2`. `testing` never reaches `1.6.0` before a release.
-- `.claude-plugin/marketplace.json` uses `./plugin` on this branch; it should not be edited on `testing`.
 
 ### On `main` — where releases live
 
 - No direct commits: changes arrive by merging `testing`, except for catalog repoint PRs.
-- `.claude-plugin/marketplace.json` has two entries. `builddown` pins `git-subdir` `ref` to the release tag. `builddown-dev` uses `ref: testing`.
-- Keep the URL explicit: `https://github.com/BuildDownAI/skills.git`.
 
 ### Cutting a release
 
 1. Merge `testing` → `main` with a merge commit (no extra version bump commit).
 2. Create/push annotated tag `vX.Y.Z`, where `X.Y.Z` is the version `testing` carries at merge time. Publish the GitHub release from that tag.
-3. Repoint `main` catalog `ref` to that tag in a `main`-only PR. Change only the `builddown` entry's `ref`; leave `builddown-dev` unchanged.
-
-After merges between `testing` and `main`, verify the catalog file still matches the branch's required mode.
+3. Repoint `main` catalog `ref` to that tag in a `main`-only PR: change the `builddown` entry's `ref`, plus any one-time catalog change `docs/release-notes-pending.md` lists for the release; leave `builddown-dev` unchanged.
+4. Back-merge `main` into `testing` with a merge commit (base `testing`, head `main`), so the repoint reaches `testing` and `main` stays an ancestor of `testing`. Afterwards `git diff origin/main origin/testing -- .claude-plugin/marketplace.json` prints nothing.
