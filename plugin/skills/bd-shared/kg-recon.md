@@ -60,7 +60,7 @@ Any error — tool unavailable, degraded response, empty index, tracker or `gh` 
 
 - Missing tool → "KG search unavailable (tool error); proceeding without orientation."
 - Auth failure → print the re-authenticate line for this client from `./orchestrator-auth.md`, then proceed without orientation.
-- Degraded index → "deployed sidecar is lexical-only (`degraded: true`); run `bd-kg-refresh` — the rail rebuilds embeddings."
+- Degraded index → "deployed sidecar is lexical-only (`degraded: true`); run `bd-kg-refresh` — a refresh serves the graph with its embeddings."
 - Empty index → "KG index empty; no prior learnings to draw on."
 - No age stamp → "graph has no age stamp (pre-AII-326 snapshot); staleness unknown — a `bd-kg-refresh` adds it."
 - Tracker query fails → "Tracker unavailable; staleness gap unknown."

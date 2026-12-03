@@ -29,7 +29,7 @@ Search this project's knowledge graph directly via hybrid search. The **orchestr
 
 4. **Announce the target, then render results.** After the session-start lines, print `KG: orchestrator (graph as of <stamp>, <age>)`, e.g. `graph as of 2026-09-14T19:06Z, 7 days old`.
    When the stamp is older than 24 hours, add one line: `Older than a day; run bd-kg-refresh for a fresh graph.` Then hits ranked by `score`: `title`, `type`, `score`, `matched_by`, a short `snippet`, the `iri`. **`DocSection` hits render their anchor URL prominently** (BDS-38): the IRI encodes `docpage/<url-encoded-page-url>#<anchor>` — decode the page URL, append the `#anchor`, and print it as the hit's first line (e.g. `https://docs.example.com/setup/sso#wire-the-orchestrator`) so the user can click straight to the passage. `DocPage` hits likewise render their decoded page URL.
-   If `degraded: true`, note lexical-only and suggest `bd-kg-refresh` redeploy to rebuild embeddings. If zero results, say so plainly.
+   If `degraded: true`, note lexical-only and suggest `bd-kg-refresh`: a refresh serves the graph with the embeddings its ingest committed. If zero results, say so plainly.
 
 5. **Scope note.** Hybrid-search only — deeper graph walks are out of scope here. Results reflect the **deployed** orchestrator graph; a completed `bd-kg-refresh` appears with no client restart. On an orchestrator auth failure the recovery hint from `../bd-shared/orchestrator-auth.md` fires at Step 2 and stops the skill.
 
