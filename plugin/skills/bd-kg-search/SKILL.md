@@ -3,54 +3,35 @@ name: bd-kg-search
 description: "Search this project's knowledge graph (KG) directly via hybrid search — the fast way to ask what past issues, PRs, decisions, and build-up/build-down learnings already exist, without running a full build-up/build-down session. Trigger when the user says 'bd-kg-search', 'kg search', 'search the KG for …', 'ask the knowledge graph', or asks whether the KG already knows about something. No-op with a clear message if this project has no KG bound."
 metadata:
   suite: builddown
+  client: any
+  requires: [orchestrator]
 ---
 
 # bd-kg-search Skill
 
-Search this project's knowledge graph directly via hybrid search. The **orchestrator MCP**
-(`/mcp`, OAuth) is the single source of truth (AII-324); during the transition a project may
-ALSO bind a local server, and this skill resolves between them per `../bd-shared/kg-binding.md`
-*Dual-target resolution* — always telling the user which graph answered.
+Search this project's knowledge graph directly via hybrid search. The **orchestrator MCP** (`/mcp`, OAuth) is the single source of truth (AII-324); `mcp__<prefix>__<kg.searchTool>` (the resolved hybrid-search tool) is the only tool this skill calls.
 
 ## Steps
 
-1. **Read the binding.** Open `CLAUDE.md` and find the `## Knowledge graph` block. Parse
-   `kg.present`, the orchestrator fields, and the optional `kg.local_*` + `kg.prefer` fields
-   (format: `../bd-shared/kg-binding.md`). If `kg.present` is `false` or the block is absent:
-   - Print: "This project has no KG bound — run bd-project-setup to add one."
+1. **Session start.** Run `../bd-shared/session-start.md`; its printed lines open the reply. This resolves the orchestrator connector prefix (`<prefix>`) and the mapping list (including `kg`, which is one per orchestrator). This skill needs no active mapping and never asks for a repo.
+   If `kg.present` is `false` or absent from every mapping:
+   - Print: "This project has no KG bound."
    - Stop. No tool call.
 
-2. **Resolve the target** per the binding doc's dual-target rule: try `kg.prefer`'s search
-   tool first (default: the orchestrator's `kg.search_tool`); if it is unavailable or errors
-   and the other target is bound, fall back to it.
+2. **Resolve the target.** The resolved search tool (`mcp__<prefix>__<kg.searchTool>` from the session-start binding) is the single KG target.
 
-3. **Run the search** with `{query, limit: 10}` on the resolved tool. Call **only** the
-   hybrid-search tool — never other KG tools (the one exception, spine-stamp staleness via
-   `kg_neighbors`, belongs to recon — `../bd-shared/kg-recon.md` — not this skill).
-   **Split multi-key queries.** The exact-ID boost matches one issue key per query — a query
-   with two keys ("AII-346 AII-340") surfaces neither. When the user's query contains more
-   than one issue key, run one search per key, plus one combined search for any remaining
-   prose, and merge the results per key in the render. Found live 2026-08-12.
+   **Auth health check.** If `mcp__<prefix>__get_session_identity` is in the session's tool list, call it (health only — this step does not gate on role). Apply `../bd-shared/orchestrator-auth.md`; the 401 recovery applies to the search call in Step 3 and to any other orchestrator call in this skill. If the tool is absent, skip this check.
 
-4. **Announce the target, then render results.** First line is the announce from the binding
-   doc (e.g. `KG: orchestrator` / `KG: LOCAL FALLBACK — orchestrator unavailable (token
-   expired)`). Then hits ranked by `score`: `title`, `type`, `score`, `matched_by`, a short
-   `snippet`, the `iri`. **`DocSection` hits render their anchor URL prominently** (BDS-38):
-   the IRI encodes `docpage/<url-encoded-page-url>#<anchor>` — decode the page URL, append
-   the `#anchor`, and print it as the hit's first line (e.g.
-   `https://docs.example.com/setup/sso#wire-the-orchestrator`) so the user can click
-   straight to the passage. `DocPage` hits likewise render their decoded page URL.
-   If `degraded: true`, note lexical-only and the fix for the target
-   that served (orchestrator → `bd-kg-refresh` redeploy rebuilds embeddings; local → re-run
-   the ingest/embed and restart Claude Code). If zero results, say so plainly.
+   If the search tool is unavailable or errors (503 or other non-401 error), report it and stop.
 
-5. **Scope note.** Hybrid-search only — deeper graph walks are out of scope here. Freshness
-   differs by target: orchestrator results reflect the **deployed** graph (a completed
-   `bd-kg-refresh` appears with no client restart); local results reflect the last local
-   ingest **as of session start** (the stdio server loads at startup — restart to pick up a
-   newer local graph). An orchestrator auth failure means the 1-hour token expired —
-   re-authenticate via `/mcp` in an interactive session (with refresh tokens live, this
-   should be rare).
+3. **Run the search** with `{query, limit: 10}` on the resolved tool, then read the graph's age with one call, `mcp__<prefix>__kg_neighbors(iri: "<namespace>resource/graph/spine")`, where `<namespace>` is the IRI root of the hits (e.g. `https://kg.builddown.dev/`); the `dcterms:modified` edge is the ingest stamp (ISO, UTC). Call no other KG tool. The spine read is the one sanctioned exception to the hybrid-search-only rule (`../bd-shared/kg-recon.md`, Staleness-delta); when it errors, print `graph date unavailable` and continue.
+   **Split multi-key queries.** The exact-ID boost matches one issue key per query — a query with two keys ("AII-346 AII-340") surfaces neither. When the user's query contains more than one issue key, run one search per key, plus one combined search for any remaining prose, and merge the results per key in the render. Found live 2026-08-12.
+
+4. **Announce the target, then render results.** After the session-start lines, print `KG: orchestrator (graph as of <stamp>, <age>)`, e.g. `graph as of 2026-09-14T19:06Z, 7 days old`.
+   When the stamp is older than 24 hours, add one line: `Older than a day; run bd-kg-refresh for a fresh graph.` Then hits ranked by `score`: `title`, `type`, `score`, `matched_by`, a short `snippet`, the `iri`. **`DocSection` hits render their anchor URL prominently** (BDS-38): the IRI encodes `docpage/<url-encoded-page-url>#<anchor>` — decode the page URL, append the `#anchor`, and print it as the hit's first line (e.g. `https://docs.example.com/setup/sso#wire-the-orchestrator`) so the user can click straight to the passage. `DocPage` hits likewise render their decoded page URL.
+   If `degraded: true`, note lexical-only and suggest `bd-kg-refresh`: a refresh serves the graph with the embeddings its ingest committed. If zero results, say so plainly.
+
+5. **Scope note.** Hybrid-search only — deeper graph walks are out of scope here. Results reflect the **deployed** orchestrator graph; a completed `bd-kg-refresh` appears with no client restart. On an orchestrator auth failure the recovery hint from `../bd-shared/orchestrator-auth.md` fires at Step 2 and stops the skill.
 
 ---
 
@@ -58,6 +39,3 @@ ALSO bind a local server, and this skill resolves between them per `../bd-shared
 
 - The binding format is canonical across all KG-aware skills (see `../bd-shared/kg-binding.md`).
 - A project without `kg.present: true` is a graceful no-op — no error, clear message.
-- A local stdio server named by `kg.local_mcp_server` is the supported transition binding.
-  An UNNAMED legacy stdio binding should be recorded (or removed) via bd-project-setup
-  Phase K so resolution and announcements work.

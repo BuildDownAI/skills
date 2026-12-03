@@ -3,6 +3,8 @@ name: bd-smoke-jumper
 description: "Autonomous smoke-testing agent for PRs. Trigger this skill when the user says 'smoke-jump', 'smoke test', 'bd-smoke-jumper', 'test this PR', 'test these PRs', 'verify the preview', 'does this PR actually work', or asks to validate a preview deploy before merge. bd-smoke-jumper parachutes onto one or more PRs, reads the gap analysis and issue context to figure out what to test, logs into the preview deploy, runs adaptive smoke tests (baseline health + PR-specific verification), posts results as a PR comment, and files tracker issues for any failures. It runs independently or in parallel with bd-build-down, bd-super-build-down, and bd-summit-push — those skills can invoke it per-PR or consume its reports if already run."
 metadata:
   suite: builddown
+  client: any
+  requires: [tracker, github, browser]
 ---
 
 # Smoke-Jumper Skill
@@ -24,7 +26,7 @@ A bd-smoke-jumper is an autonomous agent that parachutes onto PRs, figures out w
 | 🟡 functional-caveat | Boot passes but a non-acceptance-criteria feature is broken | Escalate (Tier 3) | Recommend hold or agent fix |
 | 🔴 DO NOT MERGE | Boot fails OR acceptance criteria feature broken | Escalate (Tier 3) | Hold, agent fix, or close |
 
-This mapping is the contract between bd-smoke-jumper and the host skills. Verdicts must be one of these four exactly.
+This mapping is the contract between bd-smoke-jumper and the host skills. Verdicts must be one of these four exactly, or `⚠️ auth-required` when the preview needs a login and no active session exists.
 
 ---
 
@@ -33,7 +35,7 @@ This mapping is the contract between bd-smoke-jumper and the host skills. Verdic
 - `{{TRACKER}}` — the issue tracker
 - `{{REPO}}` — the GitHub repo, owner/name format
 - `{{PREVIEW_HOST}}` — preview deploy URL pattern (e.g., `pr-{N}-{app}.{provider}.dev`)
-- `{{IMPLEMENT_LABEL}}` — the label that triggers the AI coding agent pipeline
+- `{{IMPLEMENT_LABEL}}` — the label that triggers the AI coding agent pipeline. Resolved at session start per `../bd-shared/pickup-label.md`.
 - `{{AUTH_PROVIDER}}` — the auth provider (e.g., Supabase Auth, Auth0, Clerk). Affects cookie/session handling in Phase 3.
 - `{{INTERNAL_API_MCP}}` — optional MCP that allows direct API verification of the project's backend, more reliable than browser navigation
 - The skill assumes a Workstream Profile Table (below) populated with the project's surfaces. Update per project.
@@ -52,13 +54,10 @@ bd-smoke-jumper is chat-primary — browser MCP is load-bearing. State at sessio
 - If browser MCP is unavailable, bd-smoke-jumper cannot run. Report back to the host skill "smoke-testing unavailable" and let the host downgrade its classification accordingly.
 
 **Code-execution:**
-- **Primary for Backend/Service PRs** (see the Backend/Service profile): endpoints, daemons,
-  CLIs, and orchestrator/pipeline code have no preview deploy and no browser surface — the whole
-  smoke runs in code-execution (checkout, unit gauntlet, local boot, protocol-level contract,
-  real client handshake). Browser MCP being unavailable does NOT block these PRs.
+- **Primary for Backend/Service PRs** (see the Backend/Service profile): endpoints, daemons, CLIs, and orchestrator/pipeline code have no preview deploy and no browser surface — the whole smoke runs in code-execution (checkout, unit gauntlet, local boot, protocol-level contract, real client handshake). Browser MCP being unavailable does NOT block these PRs.
 - For browser-surface PRs: used only if the test requires running the build command or a local script that browser MCP can't invoke.
 
-**Opening declaration:** State the environment, target PRs, and invocation context (standalone / invoked from bd-build-down / invoked from bd-super-build-down — this determines the autonomy posture).
+**Opening declaration:** Run `../bd-shared/session-start.md` first; its printed lines open the reply. Then state the environment, target PRs, and invocation context (standalone / invoked from bd-build-down / invoked from bd-super-build-down — this determines the autonomy posture).
 
 ### Invocation context (determines autonomy)
 
@@ -76,6 +75,8 @@ Same as bd-build-down: the AI coding agent's gap analysis comment is the primary
 
 ## Phase 1: Target Acquisition
 
+**Resolve `{{IMPLEMENT_LABEL}}` (per `../bd-shared/pickup-label.md`):** Follow the procedure to resolve the pickup label — query the orchestrator MCP if bound, fall back to the project binding. Print the resolved value and its source before proceeding.
+
 Determine which PRs to smoke-test.
 
 **Explicit:** the user names specific PR numbers → test those.
@@ -86,7 +87,7 @@ Determine which PRs to smoke-test.
 3. Standalone: present list and confirm. Invoked autonomously: proceed without confirmation.
 
 **Auto-detect:** the user says "smoke-jump" with no args:
-1. Tracker MCP `list_issues` with `state: "In Review"`
+1. Tracker MCP `list_issues` with `label: "Ready for Review"`
 2. Cross-reference with open PRs via GitHub MCP
 3. These are the PRs most likely to need smoke testing
 4. Standalone: confirm the list. Autonomous: proceed.
@@ -117,25 +118,16 @@ Before testing, understand what this PR actually does.
 
 ### 2a-pre. KG recon (if a KG is bound)
 
-Before reading the gap analysis, run 2–3 `kg_hybrid_search` queries (procedure:
-`../bd-shared/kg-recon.md` — advisory, hybrid-search only, silent skip when no KG), in two classes:
+Before reading the gap analysis, run 2–3 queries with the resolved KG search tool (`mcp__<prefix>__<kg.searchTool>`; procedure: `../bd-shared/kg-recon.md` — advisory, hybrid-search only, silent skip when no KG), in two classes:
 
-1. **Surface priors** — the PR's linked issue key + title: known-fragile surfaces, past
-   failure classes, prior intent for the files touched.
-2. **Operational priors for the chosen profile** — how to *run* this test class here: for
-   Backend/Service, past boot-failure learnings (port collisions, DB-path fallbacks, env
-   extraction gotchas); for browser profiles, past preview/auth quirks. These priors shape the
-   test recipe itself, not just what to look at.
+1. **Surface priors** — the PR's linked issue key + title: known-fragile surfaces, past failure classes, prior intent for the files touched.
+2. **Operational priors for the chosen profile** — how to *run* this test class here: for Backend/Service, past boot-failure learnings (port collisions, DB-path fallbacks, env extraction gotchas); for browser profiles, past preview/auth quirks. These priors shape the test recipe itself, not just what to look at.
 
-The report's **KG priors** section states which priors were applied and whether results
-confirmed or contradicted them; the same goes in any issue filed from a failure. Non-blocking.
+The report's **KG priors** section states which priors were applied and whether results confirmed or contradicted them; the same goes in any issue filed from a failure. Non-blocking.
 
 ### 2a. Read the gap analysis — and the review's open questions
 
-Also read the PR's automated review comments. **Any open blocking question that a live test can
-answer becomes a test item** (e.g. "the PR self-reports failing tests — please run the suite
-before merging"), and the report must answer it explicitly. A smoke test that ignores a
-review's unresolved question wastes the cheapest chance to close it.
+Also read the PR's automated review comments. **Any open blocking question that a live test can answer becomes a test item** (e.g. "the PR self-reports failing tests — please run the suite before merging"), and the report must answer it explicitly. A smoke test that ignores a review's unresolved question wastes the cheapest chance to close it.
 
 Find the AI coding agent's comment. Extract:
 
@@ -189,16 +181,12 @@ Examples of what workstream profiles look like (replace with project-specific en
 
 ### 2e. Feature-branch grouping (both trackers)
 
-Under AI-Implement parent/child **feature-branch grouping** (`../bd-shared/feature-branch-grouping.md`), a child PR
-targets a feature branch, not the repo base. Two implications for what you're actually testing:
+Under AI-Implement parent/child **feature-branch grouping** (`../bd-shared/feature-branch-grouping.md`), a child PR targets a feature branch, not the repo base. Two implications for what you're actually testing:
 
-- A **child PR's** preview reflects *this slice on top of the feature branch* (the feature-in-progress),
-  not on top of the Default Branch. Read 🟡 data/empty-state results in that light.
-- When a feature is complete, the **top-of-tree `feature → base` PR** (`[ai-implement] Feature branch ready
-  for review`) is the highest-value smoke target: smoke-test the **whole integrated feature branch** before
-  a human merges it. bd-super-build-down dispatches exactly this before surfacing that PR for human merge.
+- A **child PR's** preview reflects *this slice on top of the feature branch* (the feature-in-progress), not on top of the Default Branch. Read 🟡 data/empty-state results in that light.
+- When a feature is complete, the **top-of-tree `feature → base` PR** (`[ai-implement] Feature branch ready for review`) is the highest-value smoke target: smoke-test the **whole integrated feature branch** before a human merges it. bd-super-build-down dispatches exactly this before surfacing that PR for human merge.
 
-(Applies on **both** trackers — Linear via the `AI-Implement` label, Jira via a non-empty `AI-Implement-Status` + matching Repo field; "terminal" = Linear Done/Cancelled or Jira `statusCategory` = done. See `../bd-shared/feature-branch-grouping.md`.)
+(Applies on **both** trackers — Linear via {{IMPLEMENT_LABEL}}, Jira via a non-empty `AI-Implement Status` + matching `AI-Implement Repo` field; "terminal" = Linear Done/Cancelled or Jira `statusCategory` = done or `AI-Implement Status` = `Merged`. See `../bd-shared/feature-branch-grouping.md`.)
 
 ---
 
@@ -288,56 +276,16 @@ Run these per the Workstream Profile Table in Phase 2d. They're project-specific
 
 ### 4f. Backend/Service Profile
 
-For PRs whose surface is a service, endpoint, CLI, or pipeline component with no preview
-deploy. Runs entirely in code-execution; "Boot" here means the service boots locally on the PR
-branch. Order matters — each stage gates the next:
+For PRs whose surface is a service, endpoint, CLI, or pipeline component with no preview deploy. Runs entirely in code-execution; "Boot" here means the service boots locally on the PR branch. Order matters — each stage gates the next:
 
-1. **Clean checkout** — `git worktree` of the PR branch + a clean install (`npm ci` or
-   equivalent) so the lockfile the PR shipped is what's tested. Never reuse the main
-   checkout's dependency tree.
-2. **Unit gauntlet** — the full test suite + typecheck on that checkout. This also settles any
-   review question about test status (2a).
-3. **Isolated boot** — boot the service with state and side-effects isolated: scratch
-   DB/data paths (explicitly exported — a missing path env silently falls back), a fresh
-   port, background/polling loops idled (long intervals or empty config), and secrets
-   extracted per the project's rules (grep from env files, never `source`). A process that
-   must outlive the shell needs `nohup … & disown`. Boot failure = STOP, verdict 🔴.
-4. **Contract tests** — exercise the endpoint's documented contract directly (`curl` or the
-   project's client): every auth/error mode (uniform failure bodies where the spec demands
-   them), then the happy-path protocol round-trip.
-   **When the PR's claim is about VCS/git semantics** (clone shapes, fetch refspecs, merge
-   capability, shallow/single-branch behavior), a live throwaway-repo fixture that replays the
-   shipped commands is REQUIRED, not optional — mocked unit tests assert the *commands issued*
-   and are structurally blind to what git actually does with them. Observed live: a PR whose
-   2,219 mocked tests were green shipped a base-branch fetch that never created the remote ref
-   in a real `--depth 1 --branch` (implied `--single-branch`) clone; a five-line fixture caught
-   it and verified the fix in the same sitting.
-5. **Real client handshake** — when the surface speaks a standard client protocol, finish
-   with the actual client, not just raw requests (e.g. MCP: `claude mcp add --transport http …`
-   then `claude mcp list` → ✔ Connected). Acceptance criteria phrased as "client X connects"
-   are only satisfied by client X.
-   **When the deliverable IS an artifact** (a Docker image, a bundled binary, a published
-   package — anything with its own dependency-resolution or packaging step), build and run the
-   *actual artifact*, not just the source tree. A green source suite says nothing about what a
-   fresh `docker build` / `pip install` / `npm install` resolves at package time. Observed
-   live: a sidecar image whose source tests all passed shipped an unbounded `mcp>=1.2` pin that
-   resolved to a new major on any fresh install — the module the code imported no longer
-   existed, so every future image build would have failed. Only a real `docker build` + `docker
-   run` surfaced it (and confirmed the fix). Populate the artifact per the PR's own operator
-   procedure and verify its documented degraded/failure modes actually degrade.
-   **Boots ≠ works — assert the artifact actually SERVES, not just that it starts.** A
-   data-serving artifact can boot healthy, pass a connect/health check, and even list its
-   tools — while serving an *empty* dataset. Run a real query and assert a **non-empty, correct
-   result**, not just HTTP 200 / "connected". Observed live: a KG sidecar image booted, was
-   "ready", and answered `tools/list` — but returned zero search results because the graph data
-   (`out/graph.trig`) was gitignored and the clone never got it; the fix was a materialize step,
-   and only inspecting the built image's data dir + running a real query caught it. The
-   preceding boot/connect checks would all have passed. An even subtler variant on the *same*
-   deploy: the graph was present and loaded (10k triples), raw standard-vocabulary queries
-   worked, `tools/list` worked — but every domain query returned empty because one config file
-   (pinning the IRI namespace) wasn't copied into the image, so the code queried the wrong
-   namespace. Data present + service up + tools listed, still zero results. A real query with a
-   **non-empty assertion** is the only check that fails here.
+1. **Clean checkout** — `git worktree` of the PR branch + a clean install (`npm ci` or equivalent) so the lockfile the PR shipped is what's tested. Never reuse the main checkout's dependency tree.
+2. **Unit gauntlet** — the full test suite + typecheck on that checkout. This also settles any review question about test status (2a).
+3. **Isolated boot** — boot the service with state and side-effects isolated: scratch DB/data paths (explicitly exported — a missing path env silently falls back), a fresh port, background/polling loops idled (long intervals or empty config), and secrets extracted per the project's rules (grep from env files, never `source`). A process that must outlive the shell needs `nohup … & disown`. Boot failure = STOP, verdict 🔴.
+4. **Contract tests** — exercise the endpoint's documented contract directly (`curl` or the project's client): every auth/error mode (uniform failure bodies where the spec demands them), then the happy-path protocol round-trip.
+   **When the PR's claim is about VCS/git semantics** (clone shapes, fetch refspecs, merge capability, shallow/single-branch behavior), a live throwaway-repo fixture that replays the shipped commands is REQUIRED, not optional — mocked unit tests assert the *commands issued* and are structurally blind to what git actually does with them. Observed live: a PR whose 2,219 mocked tests were green shipped a base-branch fetch that never created the remote ref in a real `--depth 1 --branch` (implied `--single-branch`) clone; a five-line fixture caught it and verified the fix in the same sitting.
+5. **Real client handshake** — when the surface speaks a standard client protocol, finish with the actual client, not just raw requests (e.g. MCP: `claude mcp add --transport http …` then `claude mcp list` → ✔ Connected). Acceptance criteria phrased as "client X connects" are only satisfied by client X.
+   **When the deliverable IS an artifact** (a Docker image, a bundled binary, a published package — anything with its own dependency-resolution or packaging step), build and run the *actual artifact*, not just the source tree. A green source suite says nothing about what a fresh `docker build` / `pip install` / `npm install` resolves at package time. Observed live: a sidecar image whose source tests all passed shipped an unbounded `mcp>=1.2` pin that resolved to a new major on any fresh install — the module the code imported no longer existed, so every future image build would have failed. Only a real `docker build` + `docker run` surfaced it (and confirmed the fix). Populate the artifact per the PR's own operator procedure and verify its documented degraded/failure modes actually degrade.
+   **Boots ≠ works — assert the artifact actually SERVES, not just that it starts.** A data-serving artifact can boot healthy, pass a connect/health check, and even list its tools — while serving an *empty* dataset. Run a real query and assert a **non-empty, correct result**, not just HTTP 200 / "connected". Observed live: a KG sidecar image booted, was "ready", and answered `tools/list` — but returned zero search results because the graph data (`out/graph.trig`) was gitignored and the clone never got it; the fix was a materialize step, and only inspecting the built image's data dir + running a real query caught it. The preceding boot/connect checks would all have passed. An even subtler variant on the *same* deploy: the graph was present and loaded (10k triples), raw standard-vocabulary queries worked, `tools/list` worked — but every domain query returned empty because one config file (pinning the IRI namespace) wasn't copied into the image, so the code queried the wrong namespace. Data present + service up + tools listed, still zero results. A real query with a **non-empty assertion** is the only check that fails here.
 6. **Teardown** — kill the service, remove the worktree and any client registrations.
 
 ---
@@ -388,38 +336,20 @@ Post via GitHub MCP (`add_issue_comment`). Post autonomously — this is an info
 
 For each ❌ FAIL (whether 🔴 verdict or 🟡 functional-caveat with a specific broken feature):
 
+Re-resolve `{{IMPLEMENT_LABEL}}` per `../bd-shared/pickup-label.md` before assigning the label to any filed issue.
+
 - **Title:** `Smoke test failure: {description} (PR #{N})`
 - **State:** `Todo` with `{{IMPLEMENT_LABEL}}` if the fix is well-scoped; `Backlog` if it needs planning
 - **Labels:** `Bug`, plus workstream label
 - **Priority:** Urgent if boot failure, High if acceptance-criteria feature broken, Medium otherwise
 - **Dependency link:** Reference the source PR's issue as `relatedTo`
+- **Body:** the canonical template in `../bd-shared/issue-body.md`, with a `## Files` section that lists the files the fix changes. The orchestrator's overlap guard reads that section
 
 File autonomously. Do not ask permission — silent drop is not an option, and filing is safer than forgetting.
 
-### 5d. Session summary (multi-PR sessions only)
+### 5d. No session-summary issue
 
-If bd-smoke-jumper ran on multiple PRs in one session, post a session summary as a tracker issue assigned to the architect (or the user, single-operator):
-
-```
-# Smoke-Jumper Session Summary — {date}
-
-## PRs Tested: {count}
-| PR | Issue | Verdict | Key Finding |
-
-## Issues Filed: {count}
-| Issue | PR | Severity | Description |
-
-## Auth Notes
-{How auth was handled, any PRs where auth was skipped}
-
-## Patterns Observed
-{Recurring issues across PRs — useful pipeline-health signal}
-
-## Recommendations
-{Merge order suggestions, blockers to address}
-```
-
-Single-PR invocations don't need a session summary — the PR comment is sufficient.
+Do not file a session-summary issue, not even for a multi-PR session. Each PR's report stays on the PR. Fold each learnings-worthy finding into that PR's issue as its build-down learnings comment (`../bd-shared/learnings-comments.md`) — the issue copy is the one the KG can see. Give the user the cross-PR roll-up (verdicts, issues filed, auth notes, merge order) in chat.
 
 ---
 

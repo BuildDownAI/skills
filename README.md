@@ -1,6 +1,6 @@
 # BuildDown Skills
 
-Claude Code skills that orchestrate the [AI-Implement](https://github.com/cpope/AI-Implement) pipeline from the human/PM side — planning issues, optimizing batches, driving PRs to merge, and smoke-testing previews.
+Claude Code skills that orchestrate the [AI-Implement](https://github.com/BuildDownAI/AI-Implement) pipeline from the human/PM side — planning issues, optimizing batches, driving PRs to merge, and smoke-testing previews.
 
 AI-Implement turns a labeled Linear ticket into a PR. These skills handle everything around that: how the tickets get written, what order they go out in, how the resulting PRs get verified and landed, and how to leave the board cleaner than you found it.
 
@@ -20,14 +20,6 @@ Each skill in this repo answers one of those questions, with a consistent autono
 ---
 
 ## The skills
-
-### `bd-project-setup` — wire a project's tools and bindings
-
-Runs once per project to configure everything the other skills need: writes `.mcp.json` with the project's MCP servers, pre-approves them so the trust prompt never fires, drives each server's OAuth flow from inside the session, and writes the `{{PLACEHOLDER}}` → value bindings into `CLAUDE.md` (tracker workspace/team, GitHub repo, build command, etc.). The rest of the skills read those bindings — you only run setup once.
-
-The plugin ships **skills only** — it bundles no MCP servers. So each project provisions **exactly one** tracker server, chosen by `tracker.kind`: `linear-server` for a Linear project or `jira-server` for a Jira project, never both. (GitHub is added per project only where needed.)
-
-Trigger: *"bd-project-setup"*, *"set up the skills"*, *"wire up the relationships"*, *"configure the MCP servers"*, *"point Linear at this project"*.
 
 ### `bd-build-up` — plan a milestone's worth of issues
 
@@ -59,11 +51,11 @@ Parachutes onto one or more PRs, reads the gap analysis to figure out what to te
 
 Trigger: *"smoke-jump"*, *"smoke test"*, *"test this PR"*, *"verify the preview"*.
 
-### `bd-mega-build-up` — deep bd-build-up with adversarial grilling and plan documents
+### `bd-mega-build-up` — deep bd-build-up with adversarial grilling and decision records
 
-bd-build-up's heavier cousin. Same AI-Implement pipeline awareness and issue-shape discipline, but adds an adversarial design-review phase (senior-engineer pushback before any issues get filed), a detailed implementation plan with exact file paths, and design + plan documents attached to the tracker project/epic so they travel with the work. Supports both Linear and Jira via swappable tracker adapters (`trackers/linear.md`, `trackers/jira.md`).
+bd-build-up's heavier cousin. Same AI-Implement pipeline awareness and issue-shape discipline, but adds an adversarial design-review phase (senior-engineer pushback before any issues get filed), and decision records (ADRs and glossary terms) that travel with the work. Supports both Linear and Jira via swappable tracker adapters (`trackers/linear.md`, `trackers/jira.md`).
 
-Use bd-mega-build-up when scope is non-trivial (≥ 8 issues, multi-system, schema changes, or new architecture) or when the plan needs to live as documentation. Use plain `bd-build-up` for smaller, well-trodden work.
+Use bd-mega-build-up when scope is non-trivial (≥ 8 issues, multi-system, schema changes, or new architecture) or when the decisions need to live as documentation. Use plain `bd-build-up` for smaller, well-trodden work.
 
 Trigger: *"bd-mega-build-up"*, *"deep bd-build-up"*, *"grill me on this"*, *"thorough bd-build-up"*, *"I want the senior eng review"*.
 
@@ -78,14 +70,8 @@ Trigger: *"bd-belay-on"*, *"hold while I check"*, *"sending to {tool}"*, *"back 
 ## How they fit together
 
 ```
-        ┌──────────────────┐
-  once  │ bd-project-setup │  write .mcp.json, CLAUDE.md bindings,
-  per   │                  │  OAuth each MCP server from inside the session
- project└──────────────────┘
-                 │ bindings in place
-                 ▼
-   ┌─────────────┴──────────────────┐
-   ▼                                ▼
+   ┌─────────────────────────────────┐
+   ▼                                 ▼
 ┌──────────┐              ┌──────────────────┐
 │ bd-build-up │◄─ design,    │ bd-mega-build-up    │◄─ design,  adversarial grilling
 │          │   objective  │                  │   objective + written plan docs
@@ -115,11 +101,7 @@ Trigger: *"bd-belay-on"*, *"hold while I check"*, *"sending to {tool}"*, *"back 
   bd-belay-on  ─── cross-cutting: pause/resume tool handoffs anywhere above
 ```
 
-**Feature-branch grouping awareness (Linear only).** When AI-Implement parent/child *feature-branch
-grouping* is in play, a labelled parent with labelled children becomes a feature node: children PR into
-its `ai-implement/feature/<key>` branch, and the tree rolls up to one human-reviewed `feature → base` PR.
-`bd-build-up`, `bd-mega-build-up`, `bd-summit-push`, `bd-build-down`, `bd-super-build-down`, and
-`bd-smoke-jumper` are grouping-aware. Full model: [`plugin/skills/bd-shared/feature-branch-grouping.md`](plugin/skills/bd-shared/feature-branch-grouping.md).
+**Feature-branch grouping awareness.** When AI-Implement parent/child *feature-branch grouping* is in play, a designated parent with designated children becomes a feature node (the pickup label designates an issue on Linear; on Jira, the AI-Implement Status field with a matching AI-Implement Repo): children PR into its `ai-implement/feature/<key>` branch, and the tree rolls up to one human-reviewed `feature → base` PR. `bd-build-up`, `bd-mega-build-up`, `bd-summit-push`, `bd-build-down`, `bd-super-build-down`, and `bd-smoke-jumper` are grouping-aware. Full model: [`plugin/skills/bd-shared/feature-branch-grouping.md`](plugin/skills/bd-shared/feature-branch-grouping.md).
 
 ---
 
@@ -128,10 +110,10 @@ its `ai-implement/feature/<key>` branch, and the tree rolls up to one human-revi
 These skills assume a workflow with:
 
 - **[Claude Code](https://docs.claude.com/en/docs/claude-code)** — the harness that loads and runs skills.
-- **An issue tracker MCP** — Linear is the assumed default; substitute Jira / GitHub Issues if you have an equivalent MCP.
+- **An issue tracker MCP** — Linear is the assumed default; Jira is supported through Atlassian's own MCP server, which Claude's Atlassian connector installs (v2; v1 connections until Atlassian moves them to v2's tools on March 1, 2027).
 - **GitHub MCP** — for PR survey, comment posting, and merging.
 - **Browser automation MCP** — for bd-smoke-jumper and inline preview checks (Chrome DevTools MCP, Playwright MCP, etc.).
-- **An AI coding agent that responds to PR comments** — [AI-Implement](https://github.com/cpope/AI-Implement) is the reference implementation; anything that opens a PR from a labeled ticket and re-runs from a `/ai-implement` (or equivalent) comment will work.
+- **An AI coding agent that responds to PR comments** — [AI-Implement](https://github.com/BuildDownAI/AI-Implement) is the reference implementation; anything that opens a PR from a labeled ticket and re-runs from a `/ai-implement` (or equivalent) comment will work.
 
 The skills are tooling-agnostic where possible — service names appear as `{{TRACKER}}`, `{{CODING_AGENT}}` etc. in the skill files. Substitute as needed.
 
@@ -139,52 +121,94 @@ The skills are tooling-agnostic where possible — service names appear as `{{TR
 
 ## Installation
 
-This repo is also a **Claude Code plugin marketplace**, so the simplest install is:
+### Setup
+
+Two one-time steps before you use the skills:
+
+1. **Add the connectors at [claude.ai › Customize › Connectors](https://claude.ai/customize/connectors/yours).** Add your orchestrator (e.g. the AI-Implement testing instance) with **Add › Add custom connector**, using its MCP address (`<orchestrator URL>/mcp`). Add your tracker (e.g. Linear) from the **Discover** tab with **Connect**. Add each one once per account, from the web UI. Before a custom connector can authenticate, the orchestrator must allow the claude.ai callback origin: `fly secrets set MCP_ALLOWED_REDIRECT_ORIGINS=https://claude.ai,https://claude.com --app <your-app>`. Claude Code needs nothing; loopback callbacks are accepted by default. A registration rejected with `invalid_redirect_uri` before the sign-in screen means that origin is missing. New connectors are added and removed from the web; they are enabled and disabled per-session from the mobile app. The connectors load automatically in Claude Code when you sign in with that account — no project `.mcp.json` entry needed. One tracker connector is bound to one workspace at a time; if a repo's mapping expects a different workspace, the session-start check will name the one to reconnect to.
+
+2. **Install the plugin.** Follow the Claude Code or Chat (claude.ai) install steps below.
+
+**Switching the orchestrator, the Linear workspace, or the project:**
+
+- **Orchestrator:** ask its admin to add your email to its allowlist (admin UI › Access). Add its MCP address (`<orchestrator URL>/mcp`, not `/admin#projects`) as a custom connector. Keep only one orchestrator connector enabled, on claude.ai and in Claude Code `/mcp`. With two enabled, each skill stops with `Two orchestrator connectors are enabled; disable one.`
+- **Linear workspace:** disconnect and reconnect the Linear connector on claude.ai, and choose the workspace. In Claude Code, run `/mcp` › Linear › Reauthenticate. The session-start line `tracker: Linear team <key> ✓` confirms it.
+- **Project:** the orchestrator maps each Linear team to a repository (admin UI › Projects). An admin changes the mapping there. No file in your repo changes.
+
+Full steps: [Switch to a different orchestrator, workspace, or project](https://docs.builddown.ai/latest/skills/project-setup#switch-to-a-different-orchestrator-workspace-or-project).
+
+### Chat (claude.ai)
+
+Three steps to use BuildDown skills in a claude.ai chat project:
+
+1. **Add the orchestrator connector once for the organisation.** In [claude.ai › Customize › Connectors](https://claude.ai/customize/connectors/yours), add your orchestrator (e.g. the AI-Implement testing instance) as a custom connector — one addition covers every project in the org. The `MCP_ALLOWED_REDIRECT_ORIGINS` secret from `### Setup` step 1 must be in place first.
+
+2. **Add the plugin from the repository.** In **Plugins** (`claude.ai/plugins`), open **Add › Add marketplace › Add from a repository** and enter `BuildDownAI/skills`. Then add `builddown` (Stable) or `builddown-dev` (Dev). Add only one. A Team or Enterprise org marketplace requires a private repo. Each member adds this public repo to their own account instead.
+
+   To look for a new version, open **Add › Manage marketplaces**, open the `skills` row's **…** menu, and select **Check for updates**. This refreshes the marketplace, but an installed plugin can stay on its old version afterwards; Claude Code updates as described under [Updating](#updating).
+
+3. **Optional: add `repo: <owner>/<name>` to the chat project's instructions.** The skills read every project mapping from the orchestrator at session start, so a chat works against all of them. Read-only skills (KG search, system questions) never need a repo. A skill that files issues or lands pull requests takes its target from the prompt, then from this line, and otherwise asks once which team, listing the mappings.
+
+At the start of each session the skills print the orchestrator they resolved, so you can confirm the right connector is active. The same line names the plugin: a Claude Code marketplace install also shows its channel and installed version, and chat or any other install shows `builddown` with no version (see [Versions and channels](#versions-and-channels)).
+
+> **Migrated from zip?** If you uploaded the zip before, you have a `builddown` plugin under "Created by you" on claude.ai. Remove it there. In Claude Code, the marketplace copy loads instead of `builddown@synced`.
+
+### Claude Code
+
+This repo is a **Claude Code plugin marketplace**.
+
+**Stable** (plugin `builddown`):
 
 ```
-/plugin marketplace add BuildDownAI/skills
-/plugin install builddown@builddown
+claude plugin marketplace add BuildDownAI/skills
+claude plugin install builddown@builddown
 ```
 
-That tracks the repo's default branch and is managed by `/plugin` (update with `/plugin marketplace update builddown`). To install from a specific branch or tag, append `@ref` (GitHub shorthand) or `#ref` (full git URL):
+**Dev** (plugin `builddown-dev`):
 
 ```
-/plugin marketplace add BuildDownAI/skills@ai-implement/feature/bds-1
-/plugin install builddown@builddown
+claude plugin marketplace add BuildDownAI/skills
+claude plugin install builddown-dev@builddown
 ```
+
+A branch cut from `testing` carries the same catalog as `main`, so adding the marketplace at that branch (`#<ref>`) installs Stable or Dev, never the branch's own skills. To try a branch before it merges, install it from a managed clone: see [Install from GitHub (managed clone)](#install-from-github-managed-clone).
 
 ### Versions and channels
 
 Which channel you're on depends on how you installed:
 
-| How you installed | What you get |
-|---|---|
-| `/plugin marketplace add BuildDownAI/skills` (no ref) | **Stable** — pinned to the latest release tag |
-| `/plugin marketplace add BuildDownAI/skills@testing` | **Dev** — tracks `testing`, updates as work lands |
-| `./install.sh --from-git <url>@v1.0.0` | Whatever tag you pin |
-| `./install.sh` from a checkout, or manual copy | Whatever that checkout contains — unversioned |
+| Plugin | Channel | How you installed |
+|---|---|---|
+| `builddown` | **Stable** — pinned to the latest release tag | `marketplace add BuildDownAI/skills` + `install builddown@builddown` |
+| `builddown-dev` | **Dev** — tracks `testing` | `marketplace add BuildDownAI/skills` + `install builddown-dev@builddown` |
+| — | Pin to a specific tag | `./install.sh --from-git <url>@v1.0.0` |
+| — | Unversioned | `./install.sh` from a checkout, or manual copy |
 
-**Stable** only changes when a new version ships. **Dev** follows `testing` and can change at any time,
-including in ways that haven't been through a release. Check which version you have with
-`/plugin list --enabled`.
+**Stable** changes only when a release ships, and its version is the release number. **Dev** follows `testing`: its version is the commit it installed, and every new commit on `testing` is an update, including changes that haven't been through a release and some that change nothing in the skills. Check which version you have with `/plugin list --enabled`; for a Claude Code marketplace install, the line session start prints after `binding:` shows it too (`builddown 2.0.0`, `builddown-dev 062a895`). Skills 2.x need AI-Implement v2.0.0 or later, so an operator still on AI-Implement v1.1.0 upgrades it before updating the skills.
 
 #### Moving between channels
 
-Your channel is recorded **on your machine** when you first run `marketplace add`. Releases in this repo
-cannot move you — switching is something you do locally.
+Your channel is the plugin you installed: `builddown` (Stable) or `builddown-dev` (Dev). Releases in this repo cannot switch it for you — switching is something you do locally.
 
-To move from dev to stable:
+To move from Dev to Stable:
 
 ```
-/plugin marketplace remove builddown
-/plugin marketplace add BuildDownAI/skills
-/plugin install builddown@builddown
+claude plugin marketplace remove builddown
+claude plugin marketplace add BuildDownAI/skills
+claude plugin install builddown@builddown
 ```
 
-Reverse the middle line (`BuildDownAI/skills@testing`) to go the other way.
+To move to Dev:
 
-> **Removing a marketplace uninstalls the plugins installed from it.** The third line is not optional —
-> without it you'll have no skills installed.
+```
+claude plugin marketplace remove builddown
+claude plugin marketplace add BuildDownAI/skills
+claude plugin install builddown-dev@builddown
+```
+
+If you added `BuildDownAI/skills#testing` before, move to Dev the same way. The `testing` branch now carries the same catalog as `main`, so `builddown@builddown` from it is Stable, and its next update replaces your Dev skills with the release.
+
+> **Removing a marketplace uninstalls the plugins installed from it.** The third line is not optional — without it you'll have no skills installed.
 
 ### Script install (symlink / copy)
 
@@ -197,8 +221,6 @@ cd builddown-skills
 ```
 
 By default this **symlinks** the skills into `~/.claude/skills/`, so a future `git pull` updates them instantly.
-
-After installing, open a Claude Code session in the repo you want to use these skills with and run `bd-project-setup`. Setup writes `.mcp.json`, pre-approves the MCP servers, drives OAuth authentication from inside the session, and records all `{{PLACEHOLDER}}` bindings in `CLAUDE.md`. You only need to do this once per project; the other skills read those bindings automatically.
 
 ### Options
 
@@ -217,8 +239,7 @@ After installing, open a Claude Code session in the repo you want to use these s
 
 ### Install from GitHub (managed clone)
 
-`--from-git` clones (or refreshes) into a managed source dir at `~/.claude/_sources/builddown` and
-installs from there, so your install never rides a random working copy on a dev branch:
+`--from-git` clones (or refreshes) into a managed source dir at `~/.claude/_sources/builddown` and installs from there, so your install never rides a random working copy on a dev branch:
 
 ```bash
 # Latest default branch, refreshed on each run
@@ -229,15 +250,11 @@ curl -fsSL https://raw.githubusercontent.com/BuildDownAI/skills/main/install.sh 
 ./install.sh --from-git https://github.com/BuildDownAI/skills.git@ai-implement/feature/bds-1 --update
 ```
 
-To re-point a managed install at a different ref later, re-run with the new `@<ref>` (or `--ref`) and
-`--update`. Add `--prune` to drop any skills that were renamed or removed between refs.
+To re-point a managed install at a different ref later, re-run with the new `@<ref>` (or `--ref`) and `--update`. Add `--prune` to drop any skills that were renamed or removed between refs.
 
 ### Stale-install cleanup
 
-Every BuildDown `SKILL.md` carries `metadata.suite: builddown` in its frontmatter. On install, the
-script reports any **marked** skill in the target that's no longer in the current source (e.g. an
-old un-prefixed `build-down` left behind after the `bd-` rename) and, with `--prune`, removes it.
-Skills without the marker are never touched.
+Every BuildDown `SKILL.md` carries `metadata.suite: builddown` in its frontmatter. On install, the script reports any **marked** skill in the target that's no longer in the current source (e.g. an old un-prefixed `build-down` left behind after the `bd-` rename) and, with `--prune`, removes it. Skills without the marker are never touched.
 
 ### Manual install
 
@@ -251,10 +268,25 @@ ln -s "$PWD/plugin/skills/bd-build-up"   ~/.claude/skills/bd-build-up
 
 ### Updating
 
+#### Plugin install
+
+Auto-update is off by default for third-party marketplaces. To enable it, open `/plugin` › Marketplaces › Enable auto-update.
+
+To update manually:
+
+```
+claude plugin marketplace update builddown
+claude plugin update <plugin>@builddown
+```
+
+Replace `<plugin>` with `builddown` or `builddown-dev`.
+
+#### Script install
+
 If installed with symlinks (the default):
 
 ```bash
-cd BuildDownAI-skills && git pull
+cd builddown-skills && git pull
 ```
 
 If installed with `--copy`, re-run `./install.sh --copy --force` after pulling.
@@ -265,7 +297,7 @@ If installed with `--copy`, re-run `./install.sh --copy --force` after pulling.
 ./install.sh --uninstall
 ```
 
-This only removes skills whose names match this repo's `skills/*/` directories, and (in symlink mode) only if the symlink still points into this clone — it won't touch unrelated skills you've installed.
+This only removes skills whose names match this repo's `plugin/skills/*/` directories, and (in symlink mode) only if the symlink still points into this clone — it won't touch unrelated skills you've installed.
 
 ---
 
