@@ -9,8 +9,7 @@ metadata:
 
 # bd-shared
 
-This folder is a library, not a skill. Every other BuildDown skill points at it with
-`../bd-shared/<file>.md`. The index of files and who reads them is `README.md` in this folder.
+This folder is a library, not a skill. Every other BuildDown skill points at it with `../bd-shared/<file>.md`. The index of files and who reads them is `README.md` in this folder.
 
 If a person invokes `bd-shared` directly, print one line:
 

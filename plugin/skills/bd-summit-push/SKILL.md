@@ -96,12 +96,7 @@ For each issue, capture: title, description/body, labels, dependencies (`blocked
 
 ### Phase 1b: KG recon (if a KG is bound)
 
-Before sequencing, consult the project's knowledge graph for prior learnings, decisions, and
-issues touching this plan's surfaces. Follow `../bd-shared/kg-recon.md`: derive 1–3 queries from **the
-plan's key nouns + the issue set's shared files/components**, call **only** `mcp__<prefix>__<kg.searchTool>`
-(the resolved hybrid-search tool from `../bd-shared/kg-recon.md`, where `<prefix>` is the orchestrator server from `../bd-shared/session-start.md` step 1), and cite any hit that changes
-a sequencing or hold call (e.g. a prior failure class on a surface an issue touches). Advisory
-and non-blocking; silent skip when no KG is bound.
+Before sequencing, consult the project's knowledge graph for prior learnings, decisions, and issues touching this plan's surfaces. Follow `../bd-shared/kg-recon.md`: derive 1–3 queries from **the plan's key nouns + the issue set's shared files/components**, call **only** `mcp__<prefix>__<kg.searchTool>` (the resolved hybrid-search tool from `../bd-shared/kg-recon.md`, where `<prefix>` is the orchestrator server from `../bd-shared/session-start.md` step 1), and cite any hit that changes a sequencing or hold call (e.g. a prior failure class on a surface an issue touches). Advisory and non-blocking; silent skip when no KG is bound.
 
 ### Phase 2: Dependency Graph Analysis
 
@@ -141,18 +136,13 @@ In chat: blast radius is an estimate from description + project knowledge. In co
 
 **2e. Feature-branch grouping (both trackers)**
 
-When the plan contains a parent/child **feature node** (`../bd-shared/feature-branch-grouping.md`), the dependency
-graph is not "all PRs → base." Model the **cascade**:
+When the plan contains a parent/child **feature node** (`../bd-shared/feature-branch-grouping.md`), the dependency graph is not "all PRs → base." Model the **cascade**:
 
 - Leaf children PR into their parent's **grouped branch** (`ai-implement/<mode>/<key>` — `feature` or `multi-issue`; same cascade either way, only the path segment differs), not the Default Branch.
 - A parent's **own closing work** is implicitly `Blocked by:` all its labelled children, and by every child without the pickup signal while that child is open (`../bd-shared/feature-branch-grouping.md` §3), so it runs only once none of them is open. Schedule it last on the parent's branch.
-- **Internal roll-ups** (child feature branch → parent branch) are automatic direct merges, **not nodes
-  that need scheduling**.
-- The **critical path runs *through* the feature node** and ends at the single **top-of-tree
-  `feature → base` PR** (the human gate). Time-to-land = longest leaf→…→top chain, plus the human review.
-- **Labelling sequence:** label the whole tree at filing, in one pass, parent before children
-  (`../bd-shared/pipeline.md` § Wave release). The blocking relations sequence the children. Don't
-  sequence a parent to merge to the Default Branch before its children.
+- **Internal roll-ups** (child feature branch → parent branch) are automatic direct merges, **not nodes that need scheduling**.
+- The **critical path runs *through* the feature node** and ends at the single **top-of-tree `feature → base` PR** (the human gate). Time-to-land = longest leaf→…→top chain, plus the human review.
+- **Labelling sequence:** label the whole tree at filing, in one pass, parent before children (`../bd-shared/pipeline.md` § Wave release). The blocking relations sequence the children. Don't sequence a parent to merge to the Default Branch before its children.
 
 (Applies on **both** trackers — Linear via {{IMPLEMENT_LABEL}}, Jira via a non-empty `AI-Implement Status` + matching `AI-Implement Repo` field; "terminal" = Linear Done/Cancelled or Jira `statusCategory` = done or `AI-Implement Status` = `Merged`. See `../bd-shared/feature-branch-grouping.md`.)
 
@@ -180,15 +170,11 @@ Cross-reference every issue against the full Blindspot Table (see Conventions be
 
 **3b. Issue body hardening**
 
-Rewrite each issue that fails the checklist in the canonical template and body rules,
-`../bd-shared/issue-body.md`. Keep its `## Files` section in the exact bullet form, because the
-overlap guard reads it.
+Rewrite each issue that fails the checklist in the canonical template and body rules, `../bd-shared/issue-body.md`. Keep its `## Files` section in the exact bullet form, because the overlap guard reads it.
 
 **3c. The hold check**
 
-Run the filing check in `../bd-shared/issue-body.md` on every issue. Mark each one **ready**, or
-**held** with the condition that holds it. Held is yes or no, not a score. Fix a held issue before
-it is filed or labelled. A migration or auth issue keeps its routing to the architect.
+Run the filing check in `../bd-shared/issue-body.md` on every issue. Mark each one **ready**, or **held** with the condition that holds it. Held is yes or no, not a score. Fix a held issue before it is filed or labelled. A migration or auth issue keeps its routing to the architect.
 
 ### Phase 4: Push Manifest
 
@@ -366,7 +352,7 @@ This table captures known failure modes the AI coding agent has hit on this code
 
 **Jira-style (projected — full adaptation tracked in AII-149):**
 - MCP binding: the Atlassian connector found by session-start step 4 (`tracker.kind: jira` in the binding)
-- Description updates: `editJiraIssue` scoped to `description` field; `issuelinks` for `blockedBy`/`relatedTo`
+- Description updates: `editJiraIssue` scoped to the `description` field. Links: `createJiraIssueLink`, with `Blocks` for `blockedBy` and `Relates` for `relatedTo`. Each call runs as `../bd-shared/trackers/jira.md` § MCP & discovery lists it, and § Dependencies there gives the link's direction.
 - Wave state: no direct `state` field — use `transitionJiraIssue` + `AI-Implement Status` custom field for pipeline gating. Human-set values are `Ready` (dispatch now), `Plan Approved` (advance past `Awaiting Approval`, only when `autoApprovePlans` is `false` in the mapping), or **unset** (held). `Planning`/`Implementing`/`PR Ready` are orchestrator-owned — hand-setting them hides the issue from pickup, so it never runs
 
 ### Filing states (aligned with bd-build-up)
