@@ -1,6 +1,6 @@
 # BuildDown Skills
 
-Claude Code skills that orchestrate the [AI-Implement](https://github.com/cpope/AI-Implement) pipeline from the human/PM side — planning issues, optimizing batches, driving PRs to merge, and smoke-testing previews.
+Claude Code skills that orchestrate the [AI-Implement](https://github.com/BuildDownAI/AI-Implement) pipeline from the human/PM side — planning issues, optimizing batches, driving PRs to merge, and smoke-testing previews.
 
 AI-Implement turns a labeled Linear ticket into a PR. These skills handle everything around that: how the tickets get written, what order they go out in, how the resulting PRs get verified and landed, and how to leave the board cleaner than you found it.
 
@@ -113,7 +113,7 @@ These skills assume a workflow with:
 - **An issue tracker MCP** — Linear is the assumed default; Jira is supported through Atlassian's own MCP server, which Claude's Atlassian connector installs (v2; v1 connections until Atlassian moves them to v2's tools on March 1, 2027).
 - **GitHub MCP** — for PR survey, comment posting, and merging.
 - **Browser automation MCP** — for bd-smoke-jumper and inline preview checks (Chrome DevTools MCP, Playwright MCP, etc.).
-- **An AI coding agent that responds to PR comments** — [AI-Implement](https://github.com/cpope/AI-Implement) is the reference implementation; anything that opens a PR from a labeled ticket and re-runs from a `/ai-implement` (or equivalent) comment will work.
+- **An AI coding agent that responds to PR comments** — [AI-Implement](https://github.com/BuildDownAI/AI-Implement) is the reference implementation; anything that opens a PR from a labeled ticket and re-runs from a `/ai-implement` (or equivalent) comment will work.
 
 The skills are tooling-agnostic where possible — service names appear as `{{TRACKER}}`, `{{CODING_AGENT}}` etc. in the skill files. Substitute as needed.
 
