@@ -523,7 +523,7 @@ Write every follow-up in the canonical template, `../bd-shared/issue-body.md`, a
 
 ### Closing step — post/update the build-down learnings comment (required)
 
-An **autonomous write** — no approval gate. For each parent/umbrella issue driven this session, post or update its `# ai-implement-build-down-learnings` comment (**one canonical comment per issue, edited in place**; exact-match marker; never reuse `# ai-implement.yml`). Distilled, not a copy of the session log. Works on Linear (`save_comment`) and Jira (`addOrEditJiraIssueComment` on Atlassian MCP v2, `addCommentToJiraIssue` on v1). Full convention: `../bd-shared/learnings-comments.md`.
+An **autonomous write** — no approval gate. For each parent/umbrella issue driven this session, post or update its `# ai-implement-build-down-learnings` comment (**one canonical comment per issue, edited in place**; exact-match marker; never reuse `# ai-implement.yml`). Distilled, not a copy of the session log. Works on Linear (`save_comment`) and Jira (`addOrEditJiraIssueComment`, as `../bd-shared/trackers/jira.md` § MCP & discovery lists it). Full convention: `../bd-shared/learnings-comments.md`.
 
 **Record the outcome of every PR this session drove or observed**, using this taxonomy:
 

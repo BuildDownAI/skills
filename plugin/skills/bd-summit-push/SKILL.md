@@ -352,7 +352,7 @@ This table captures known failure modes the AI coding agent has hit on this code
 
 **Jira-style (projected — full adaptation tracked in AII-149):**
 - MCP binding: the Atlassian connector found by session-start step 4 (`tracker.kind: jira` in the binding)
-- Description updates: `editJiraIssue` scoped to `description` field; `issuelinks` for `blockedBy`/`relatedTo`
+- Description updates: `editJiraIssue` scoped to the `description` field. Links: `createJiraIssueLink`, with `Blocks` for `blockedBy` and `Relates` for `relatedTo`. Each call runs as `../bd-shared/trackers/jira.md` § MCP & discovery lists it, and § Dependencies there gives the link's direction.
 - Wave state: no direct `state` field — use `transitionJiraIssue` + `AI-Implement Status` custom field for pipeline gating. Human-set values are `Ready` (dispatch now), `Plan Approved` (advance past `Awaiting Approval`, only when `autoApprovePlans` is `false` in the mapping), or **unset** (held). `Planning`/`Implementing`/`PR Ready` are orchestrator-owned — hand-setting them hides the issue from pickup, so it never runs
 
 ### Filing states (aligned with bd-build-up)

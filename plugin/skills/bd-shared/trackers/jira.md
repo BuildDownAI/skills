@@ -11,8 +11,27 @@ Everything else applies to both.
 
 ## MCP & discovery
 
-Run `../../bd-shared/session-start.md`. The Atlassian connector is the one found in step 4 (by its project-listing tool: `listJiraProjects` on Atlassian MCP v2, `getVisibleJiraProjects` on v1). `tracker.team` from the binding is the mapping's key on the orchestrator, not a Jira project key, and no orchestrator tool shows the mapping's scope JQL, so the project to file into is the container epic's (**Container**). With no epic yet, ask once per session for the project key, offering `tracker.team` when a visible project has that key, and remember the answer.
-Tool names are not hardcoded — discover them at runtime with ToolSearch (`jira create issue`, `jira search jql`, `jira edit issue`, `jira add comment`, `jira issue link`, `jira attachment`).
+Run `../../bd-shared/session-start.md`. The Atlassian connector is the one found in step 4 (by its `searchJiraIssuesUsingJql` tool). `tracker.team` from the binding is the mapping's key on the orchestrator, not a Jira project key, and no orchestrator tool shows the mapping's scope JQL, so the project to file into is the container epic's (**Container**). With no epic yet, ask once per session for the project key, offering `tracker.team` when a visible project has that key, and remember the answer.
+**Tools and operations.** Every Jira call these skills make is in the table below, by its Atlassian MCP v2 name; the other files name a call by what it does and point here. Claude's Atlassian connector, which installs v2, offers some calls as tools of their own and the rest as operations: its `discover` finds an operation's inputs, and `executeRead` (a read) or `executeWrite` (a create or update) runs it, taking `name`, `cloudId` (from `getAccessibleAtlassianResources`) and `inputs`. On v2, a call that is not a tool in the session is an operation, run that way.
+
+| Call | v2 name | On Claude's Atlassian connector |
+|---|---|---|
+| Search issues by JQL | `searchJiraIssuesUsingJql` | tool |
+| List the sites, each with its `cloudId` | `getAccessibleAtlassianResources` | tool |
+| List the projects | `listJiraProjects` | operation, `executeRead` |
+| Read an issue, with its custom fields by name and its links (`view: "evidence"`) | `getJiraIssue` | tool |
+| Create an issue | `createJiraIssue` | tool |
+| Edit an issue's fields | `editJiraIssue` | tool |
+| List an issue's comments, each with its id | `listJiraIssueComments` | tool |
+| Add a comment, or edit one in place | `addOrEditJiraIssueComment` | tool |
+| Attach a file to an issue | `uploadAttachmentToJiraIssue` | operation, `executeWrite` |
+| List a project's issue types | `listJiraProjectIssueTypesMetadata` | operation, `executeRead` |
+| Read an issue type's create fields | `getJiraIssueTypeMetaWithFields` | operation, `executeRead` |
+| Link two issues | `createJiraIssueLink` | operation, `executeWrite` |
+| List the transitions an issue can take now | `listJiraIssueTransitions` | operation, `executeRead` |
+| Move an issue through its workflow | `transitionJiraIssue` | tool |
+
+**On v1**, which Atlassian moves to v2's tools on March 1, 2027, each call above that v1 offers is a tool of its own under v1's name, and its inputs and answers can differ from v2's: find it with ToolSearch by what it does (`jira search jql`, `jira list projects`, `jira create issue`, `jira add comment`, …). v1's published tool lists show no call to link two issues, which § Dependencies covers. Only Atlassian's own server is supported; a community Jira server's tools have other names.
 The MCP covers both Jira and Confluence; this adapter uses Jira only.
 
 **State machine for `AI-Implement Status`:**
@@ -48,14 +67,14 @@ Concretely, on create:
 3. Ensure the issue satisfies the mapping's **scope JQL** (commonly the project + the `AI-Implement` label + the epic parent). No orchestrator tool shows the JQL either, so confirm the live scope with the operator.
 
 ### Field discovery
-Before writing any JQL that references `AI-Implement Status` or `AI-Implement Repo`, find each field's numeric id in Jira's field list:
+Before writing any JQL that references `AI-Implement Status` or `AI-Implement Repo`, find each field's numeric id in Jira's create metadata:
 
-1. Call the connector's field-metadata tool for the project and issue type (`getJiraIssueTypeMetaWithFields` on Atlassian MCP v2; otherwise find it with ToolSearch `jira fields`).
-2. Find the entry whose `name` equals `AI-Implement Status` exactly. Extract the numeric id from its `id` or `key` (`customfield_NNNNN` → use `NNNNN`).
+1. Read the create metadata for the project and issue type with `getJiraIssueTypeMetaWithFields` (§ MCP & discovery), passing `requiredFieldsOnly: false`, since by default it lists required fields only; it takes the issue type's id, which `listJiraProjectIssueTypesMetadata` lists.
+2. Find the entry whose `name` equals `AI-Implement Status` exactly. Extract the numeric id from its `fieldId` (`customfield_NNNNN` → use `NNNNN`).
 3. Use `cf[NNNNN]` in all JQL references to that field.
 4. Repeat for `AI-Implement Repo`.
 
-If no field has that name, the mapping may carry a Status Field override with the field's id — ask the operator. Do **not** guess: a scan on the wrong field reports an empty queue and no error.
+If no field has that name, the field is off that issue type's create screen, which is all the create metadata lists, or the mapping names it by an override. Ask the operator to put both fields on the create screen of every issue type this skill files into, since Claude's Atlassian connector sets a field by name only when that screen has it. Until then, set the field by id (`{ "customfield_NNNNN": { "value": "Ready" } }`), taking the id from an issue that already has the field set (`getJiraIssue` with `view: "evidence"` maps each set field's name to its id) or from the operator. Jira takes a field set by id while it is off the screen only when the field is associated with that project and issue type; if Jira refuses the id too, ask the operator to associate the field with them. Do **not** guess: a scan on the wrong field reports an empty queue and no error.
 
 ## Wave staging
 The release rule is `../pipeline.md` § Wave release. In Jira terms:
@@ -70,16 +89,18 @@ Create the issue assigned to the architect with `AI-Implement Status` **unset** 
 ## Dependencies
 Create a Jira **"Blocks" issue link**. For "Issue B blocked by Issue A", create the link so that **A is the inward (blocker) issue and B is outward** — i.e. "A blocks B". The pipeline (`isBlockedByIncomplete`) skips an issue that has an inward "Blocks" link to an issue that is neither `done` nor at `AI-Implement Status` = `Merged`. Get the direction right or the dependency will not serialize.
 
-**The exact call.** The link tool is `createJiraIssueLink` on Atlassian MCP v2 and `createIssueLink` on v1. On v1 the argument names are the direction, as below; on v2, read the tool's parameter descriptions for the same two sides, the blocker (inward) and the blocked issue (outward). Do not translate them through "blocks"/"is blocked by" prose in your head:
+**The exact call.** The link is `createJiraIssueLink` (§ MCP & discovery). Its inputs are `linkType`, `inwardIssue` and `outwardIssue`, and with `linkType: "Blocks"` the inward issue blocks the outward one. Do not translate them through "blocks"/"is blocked by" prose in your head:
 
 ```
-createIssueLink({ type: "Blocks", inwardIssue: "<BLOCKER>", outwardIssue: "<BLOCKED>" })
+executeWrite({ name: "createJiraIssueLink", cloudId: "<cloudId>", inputs: { linkType: "Blocks", inwardIssue: "<BLOCKER>", outwardIssue: "<BLOCKED>" } })
 # "PROJ-124 is blocked by PROJ-123":
-createIssueLink({ type: "Blocks", inwardIssue: "PROJ-123", outwardIssue: "PROJ-124" })
+executeWrite({ name: "createJiraIssueLink", cloudId: "<cloudId>", inputs: { linkType: "Blocks", inwardIssue: "PROJ-123", outwardIssue: "PROJ-124" } })
 ```
+
+A connector with no link call cannot make the link: ask the person to add each "Blocks" link in Jira, naming the blocker and the blocked issue, then verify it as below.
 
 **Verify every link you create, before filing anything that depends on it.**
-Fetch the *blocked* issue with `fields: ["issuelinks"]`; the blocker must appear under `inwardIssue` on a `Blocks` entry. If it appears under `outwardIssue`, the link is backwards — and the *blocker* is now the one that will not dispatch.
+Fetch the *blocked* issue with its links (`getJiraIssue` with `view: "evidence"`); the blocker must appear under `inwardIssue` on a `Blocks` entry. If it appears under `outwardIssue`, the link is backwards — and the *blocker* is now the one that will not dispatch.
 There is no MCP tool to delete a link; a backwards link has to be removed in the Jira UI, so a wrong direction costs a human round-trip.
 
 The failure looks like this: the issue sits at `Ready` for polls on end with no run, and the orchestrator log says `[jira] Skipping PROJ-NNN: blocked by an incomplete issue`. Observed 2026-09-09: four links created backwards held the one issue that was meant to unblock the whole chain.
