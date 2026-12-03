@@ -22,7 +22,7 @@ AI-Implement v2.0.0 made that pairing matter. Session start finds the orchestrat
 - **Keep a version bump in every PR** — the churn the skills already had: a Dev number that meant nothing between releases, and a merge that reached no Dev install without one.
 - **Let either product's break raise the skills major** — the two numbers drift apart, and the pairing needs a separate compatibility statement to say which skills fit which orchestrator.
 - **Move skills minors in lockstep with AI-Implement's** — every orchestrator minor would force a skills release, the same churn as the per-PR bump, now tied to AI-Implement's calendar.
-- **One catalog entry per major, Stable staying on 1.x beside a new `builddown-v2`** — Stable would stop meaning the latest release, against the two-channel decision that made it the release, frozen until the next. Operators who stay on AI-Implement v1.1.0 get a frozen `builddown-v1` entry instead.
+- **One catalog entry per major, Stable staying on 1.x beside a new `builddown-v2`** — Stable would stop meaning the latest release, against the two-channel decision that made it the release, frozen until the next.
 - **Keep `VERSION`, holding the skills major, so chat prints `builddown 2.x`** — a hand-kept file whose number session start already checks another way, by the tools the orchestrator serves.
 - **Keep `VERSION`, holding the latest release number** — stale on Dev in chat, and a second copy of the Stable entry's version that changes at a different time: on `testing` before the cut, the entry on `main` after the tag.
 - **Stamp the number with a build step**, as the orchestrator's image build stamps its commit — the one route to an exact number in chat, through a branch CI publishes and the catalog points at; deferred until claude.ai is an install path the skills rely on.
@@ -37,5 +37,5 @@ AI-Implement v2.0.0 made that pairing matter. Session start finds the orchestrat
 - A contributor or agent following an older branch's bump rule fails Plugin checks instead of freezing Dev without a sign.
 - Outside a Claude Code marketplace install (chat, the claude.ai copy synced into Claude Code, a checkout, `install.sh`), a session shows no version. Two follow-ups would close that gap: a build step that stamps the number, and telling which orchestrator line a session pairs with from the tools it serves.
 - claude.ai keeps its own record of an installed plugin, and by our test and public reports does not refresh a `git-subdir` install in place, before or after this change; its plugin page no longer has a number of ours to show.
-- Operators who stay on AI-Implement v1.1.0 install the frozen `builddown-v1` catalog entry (skills v1.4.0), which gets no fixes.
+- Only the latest release and Dev are maintained for now, so no catalog entry serves skills 1.x: an operator still on AI-Implement v1.1.0 upgrades it before updating the skills.
 - The first release under this model is v2.0.0, for AI-Implement 2.x.
