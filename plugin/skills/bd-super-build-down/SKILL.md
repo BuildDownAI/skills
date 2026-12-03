@@ -250,21 +250,42 @@ Present the full batch in Phase 5.
 
 ### 4f. Feature-branch grouping (both trackers)
 
-When the queue is a parent/child feature-node tree (`../bd-shared/feature-branch-grouping.md`): work **child PRs** (base = a grouped branch `ai-implement/<mode>/<key>`, where `<mode>` is `feature` **or** `multi-issue` — same behavior, only the path segment differs; multi-issue is selected by a `# ai-implement.yml` block in the parent's description) in the usual tiers. **Internal roll-ups are automatic direct merges, not PRs** — don't chase them. If a child is Done but its work is missing from the parent feature branch, that's a **roll-up conflict** → log it as a manual step (don't `@agent`). The **top-of-tree `feature → base` PR is always Tier 3** — smoke-jump the integrated feature branch, then surface it for a human (see Autonomy Guardrails → Never auto-merge when).
+When the queue is a parent/child feature-node tree (`../bd-shared/feature-branch-grouping.md`): work **child PRs**
+(base = a grouped branch `ai-implement/<mode>/<key>`, where `<mode>` is `feature` **or** `multi-issue` — same
+behavior, only the path segment differs; multi-issue is selected by a `# ai-implement.yml` block in the
+parent's description) in the usual tiers. **Internal roll-ups are
+automatic direct merges, not PRs** — don't chase them. If a child is Done but its work is missing from the
+parent feature branch, that's a **roll-up conflict** → log it as a manual step (don't `@agent`). The
+**top-of-tree `feature → base` PR is always Tier 3** — smoke-jump the integrated feature branch, then
+surface it for a human (see Autonomy Guardrails → Never auto-merge when).
 
-**Per-child rigor (process/rigor layer atop BDS-26's recognition layer).** A grouped tree — feature *or* multi-issue — is **N first-class PRs, not one unit.** Each child PR gets exactly the same full bd-super-build-down treatment as a standalone PR: gap-analysis read, tier classification, bd-smoke-jumper/verify, agent gap-fills, same merge criteria — before it merges into the group branch. The sandbox changes only where the change lands, not the standard it must meet.
+**Per-child rigor (process/rigor layer atop BDS-26's recognition layer).** A grouped tree — feature *or*
+multi-issue — is **N first-class PRs, not one unit.** Each child PR gets exactly the same full
+bd-super-build-down treatment as a standalone PR: gap-analysis read, tier classification,
+bd-smoke-jumper/verify, agent gap-fills, same merge criteria — before it merges into the group branch. The
+sandbox changes only where the change lands, not the standard it must meet.
 
 **Autonomous driving loop (bd-super-build-down owns this for grouped trees).** bd-super-build-down runs the unattended loop that drives a grouped tree to its completion gate. Repeat until all designated children are terminal and no child without the pickup signal is still open:
 1. **Poll** — list open child PRs (base = the group branch) and tracker child issue states.
-2. **Triage each open child PR** — assign tier, run bd-smoke-jumper, post agent comments for fixable gaps, merge when clean. Full per-child rigor applies (above).
-3. **Post-merge sweep** — internal roll-ups happen automatically. If a child is Done but its work is absent from the group branch, surface a roll-up conflict as a manual step (don't `@agent`).
+2. **Triage each open child PR** — assign tier, run bd-smoke-jumper, post agent comments for fixable gaps,
+   merge when clean. Full per-child rigor applies (above).
+3. **Post-merge sweep** — internal roll-ups happen automatically. If a child is Done but its work is absent
+   from the group branch, surface a roll-up conflict as a manual step (don't `@agent`).
 4. **Check completion** — all designated children terminal, and no child without the pickup signal still open? → proceed to the completion checkpoint below. An open child without the signal holds the parent's closing work and the roll-up, so the top-of-tree PR never opens (`../bd-shared/feature-branch-grouping.md` §3, bd-build-down §2i): release or close it. Otherwise wait for the next cycle (agent gap-fills resolve before a child re-enters triage).
 
-**Completion checkpoint — required once all children land.** When every child has merged and the top-of-tree PR (`ai-implement/<mode>/<key> → base`) is open + green:
-1. **Explicitly state "grouped tree complete — {one-line summary}."** Never slide from "children landed" into the next action without this finished→confirm beat.
-2. **Post the mandatory `# ai-implement-build-down-learnings` comment on the umbrella/parent issue.** The grouped-tree gate is a build-down session close for that tree — the capstone is required at this point, same as at the close of any session (Phase 7). This is an explicit, named step so it cannot be skipped.
-3. **Run one integrated review of the feature branch** (`base...feature`) before surfacing the top-of-tree PR. Check writer→reader pairs across files — the cross-file issues per-child review cannot see. After one clean full review, record the reviewed SHA; review only the delta since that SHA on subsequent reviews.
-4. **Ask before proceeding or handing off.** Smoke-jump the integrated feature branch, surface the top-of-tree PR for human review, and wait for explicit confirmation — in addition to the existing "never auto-merge" guardrail.
+**Completion checkpoint — required once all children land.** When every child has merged and the top-of-tree
+PR (`ai-implement/<mode>/<key> → base`) is open + green:
+1. **Explicitly state "grouped tree complete — {one-line summary}."** Never slide from "children landed"
+   into the next action without this finished→confirm beat.
+2. **Post the mandatory `# ai-implement-build-down-learnings` comment on the umbrella/parent issue.** The
+   grouped-tree gate is a build-down session close for that tree — the capstone is required at this point,
+   same as at the close of any session (Phase 7). This is an explicit, named step so it cannot be skipped.
+3. **Run one integrated review of the feature branch** (`base...feature`) before surfacing the top-of-tree
+   PR. Check writer→reader pairs across files — the cross-file issues per-child review cannot see. After
+   one clean full review, record the reviewed SHA; review only the delta since that SHA on subsequent reviews.
+4. **Ask before proceeding or handing off.** Smoke-jump the integrated feature branch, surface the
+   top-of-tree PR for human review, and wait for explicit confirmation — in addition to the existing "never
+   auto-merge" guardrail.
 
 (Applies on **both** trackers — Linear via {{IMPLEMENT_LABEL}}, Jira via a non-empty `AI-Implement Status` + matching `AI-Implement Repo` field; "terminal" = Linear Done/Cancelled or Jira `statusCategory` = done or `AI-Implement Status` = `Merged`. See `../bd-shared/feature-branch-grouping.md`.)
 
@@ -340,11 +361,14 @@ Quick check: 6a released the standalone wave issues whose blockers merged today.
 
 ## Phase 7: Close — the learnings go into the issue (Autonomous Write)
 
-**Do not file a session-summary issue.** A build-down never creates a tracker issue to report on itself. Every finding goes into the issue it belongs to: the merged issue's build-down learnings comment at merge time, and the capstone on the parent when a tree completes or the session closes (`../bd-shared/learnings-comments.md`). Give the user the session roll-up in chat, not in the tracker.
+**Do not file a session-summary issue.** A build-down never creates a tracker issue to report on
+itself. Every finding goes into the issue it belongs to: the merged issue's build-down learnings
+comment at merge time, and the capstone on the parent when a tree completes or the session closes
+(`../bd-shared/learnings-comments.md`). Give the user the session roll-up in chat, not in the tracker.
 
 ### Closing step — post/update the build-down learnings comment (required, autonomous)
 
-No approval gate. For each parent/umbrella issue driven this session, post or update its `# ai-implement-build-down-learnings` comment (**one canonical comment per issue, edited in place**; exact-match marker; never reuse `# ai-implement.yml`). Distilled, not a copy of the session log. Works on Linear (`save_comment`) and Jira (`addOrEditJiraIssueComment`, as `../bd-shared/trackers/jira.md` § MCP & discovery lists it). Full convention: `../bd-shared/learnings-comments.md`.
+No approval gate. For each parent/umbrella issue driven this session, post or update its `# ai-implement-build-down-learnings` comment (**one canonical comment per issue, edited in place**; exact-match marker; never reuse `# ai-implement.yml`). Distilled, not a copy of the session log. Works on Linear (`save_comment`) and Jira (`addOrEditJiraIssueComment` on Atlassian MCP v2, `addCommentToJiraIssue` on v1). Full convention: `../bd-shared/learnings-comments.md`.
 
 **Record the outcome of every PR this session drove or observed:** `merged` | `closed-unmerged (failure)` (closed without merging — a failure; record the concrete reason; detect from `state=CLOSED` and not merged) | `open / never-landed` | `superseded`. Abandonment is a valid terminal outcome, not a gap.
 

@@ -10,7 +10,6 @@ Quick-reference table of every skill shipped in this plugin. Trigger phrases and
 | `bd-summit-push` | Optimize issue sequencing and body quality before sending a batch to the AI coding agent. |
 | `bd-build-down` | Drive open PRs to merge: gap analysis, agent re-runs, verdicts, minimal follow-up issues. |
 | `bd-super-build-down` | Autonomous, high-throughput `bd-build-down` for lean-back runs with many PRs. |
-| `bd-iterate` | **Prototype.** Build toward a goal in waves: file only the issues that make the next checkpoint testable, drive them to a preview or a local run, collect feedback, and plan the next wave from it. |
 | `bd-smoke-jumper` | Autonomous PR smoke-testing — log into a preview deploy, run adaptive tests, post verdicts. |
 | `bd-belay-on` | Formalize pause-and-recon handoffs between tools mid-session. |
 | `bd-system-questions` | Discovers the bound orchestrator MCP's tools at session start and routes questions by their descriptions. Answers questions about system health, in-flight jobs, project list, runner mode, KG refresh status, and more — any tool the server exposes is askable the day it ships (e.g. `get_issue_dispatch_status`, `get_tenant_health`, `list_in_flight_jobs`, `list_projects`, `get_runner_mode`, `get_kg_status`). |

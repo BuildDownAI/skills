@@ -30,7 +30,7 @@ For each entry in the calling skill's `requires` list, check whether the tool is
 | `requires` entry | Availability check |
 |---|---|
 | `orchestrator` | Checked in Step 1, which also tells an orchestrator older than AI-Implement v2.0.0, or one whose Restate engine is not serving, from a missing connector |
-| `tracker` | ToolSearch with the query `list_teams` (Linear), or `searchJiraIssuesUsingJql` (Jira: Atlassian MCP v2 or v1), returns at least one tool whose name ends in that suffix, outside the orchestrator prefix |
+| `tracker` | ToolSearch with the query `list_teams` (Linear), or `listJiraProjects` and then `getVisibleJiraProjects` (Jira: Atlassian MCP v2, then v1), returns at least one tool whose name ends in that suffix, outside the orchestrator prefix |
 | `github` | Either a GitHub connector (ToolSearch with the query `get_pull_request` returns a tool whose name ends in `__get_pull_request`; a hit whose name merely contains the words does not count) or, in Claude Code, a shell where `gh auth status` succeeds. A chat session has no shell, so the connector is the only way there |
 | `browser` | ToolSearch with the query `navigate` returns at least one tool whose name ends in `__navigate` or `__read_page` |
 
@@ -129,7 +129,7 @@ Use ToolSearch with the query `list_teams`. Count the tools whose name ends in `
 
 For **`tracker.kind = jira`**:
 
-Find the Atlassian connector by its JQL search tool, `searchJiraIssuesUsingJql`, which both Atlassian MCP v2 (the version Claude's Atlassian connector installs) and v1 offer as a tool of its own. Use ToolSearch with the query `searchJiraIssuesUsingJql` and collect the tools whose name ends in `__searchJiraIssuesUsingJql`. Count the connectors among them, one per prefix before that suffix, so a v1 connector left enabled beside a v2 one counts as a second. The orchestrator's `list_projects` is a different tool and does not count.
+Find the Atlassian connector by its project-listing tool: `listJiraProjects` on Atlassian MCP v2, the version Claude's Atlassian connector installs, and `getVisibleJiraProjects` on v1. Use ToolSearch with the query `listJiraProjects`, then with the query `getVisibleJiraProjects`, and collect the tools whose name ends in `__listJiraProjects` or `__getVisibleJiraProjects`. Count the connectors among them, one per prefix before that suffix, so a connector that exposes both names counts once and a v1 connector left enabled beside a v2 one counts as a second. The orchestrator's `list_projects` is a different tool and does not count.
 
 - **None found — no connector at all:** print exactly —
   > No Atlassian connector is enabled in this session; this orchestrator's mapping \<team\> uses Jira. Add or enable it at claude.ai connectors.
@@ -141,7 +141,7 @@ Find the Atlassian connector by its JQL search tool, `searchJiraIssuesUsingJql`,
 
   Stop.
 
-- **Exactly one found:** list the Jira projects it can see, for each site its `getAccessibleAtlassianResources` returns, with `listJiraProjects`, run as `./trackers/jira.md` § MCP & discovery says (on Claude's Atlassian connector, an operation run with `executeRead`). A Jira mapping's `tracker.team` is its key on the orchestrator, which the admin chooses freely, not a Jira project key: several mappings can share one Jira project, told apart by the `AI-Implement Repo` field. So this check does not look for a project with that key, and the Jira adapters choose the project to file into (`./trackers/jira.md` § MCP & discovery).
+- **Exactly one found:** call its project-listing tool, `listJiraProjects` when it has both. A Jira mapping's `tracker.team` is its key on the orchestrator, which the admin chooses freely, not a Jira project key: several mappings can share one Jira project, told apart by the `AI-Implement Repo` field. So this check does not look for a project with that key, and the Jira adapters choose the project to file into (`./trackers/jira.md` § MCP & discovery).
 
   - **An empty or error answer — wrong workspace:** print exactly —
     > The Atlassian connector sees no Jira projects; this orchestrator's Jira mappings need the site they poll. Reconnect the connector to that site.

@@ -79,7 +79,7 @@ For each PR the session **drove or observed**, record its outcome using this tax
 
 ## Cross-tracker
 
-Both markers are plain comments. Linear (`save_comment`) and Jira (`addOrEditJiraIssueComment`, as `./trackers/jira.md` § MCP & discovery lists it) both support comment writes, so the convention is identical on both providers — zero new API surface.
+Both markers are plain comments. Linear (`save_comment`) and Jira (`addOrEditJiraIssueComment` on Atlassian MCP v2, `addCommentToJiraIssue` on v1) both support comment writes, so the convention is identical on both providers — zero new API surface.
 
 ## Templates
 
