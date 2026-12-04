@@ -37,4 +37,4 @@ Adding a tracker means adding one file here and nothing else. `bd-build-down` ke
 - **One meaning, one file.** A rule that appears in two skills belongs here, referenced from both — never copied into each.
 - **Relative pointers only** — `../bd-shared/NAME` from a skill body, `../../bd-shared/NAME` from a `trackers/` adapter, and a plain `./NAME` between files here (where `NAME` is the target's filename). An absolute or repo-root path breaks in an installed tree.
 - **`feature-branch-grouping.md` cites `docs/feature-branch-grouping.md` twice on purpose.** Those two references point at the **upstream `BuildDownAI/AI-Implement` repo**, which is the authoritative source. They are not stale local paths — leave them alone.
-- Changing anything here changes shipped plugin content, which reaches Dev installs with the next merge to `testing`. No PR into `testing` sets a version; the rule is in the repo root `CLAUDE.md` (Releasing).
+- Changing anything here changes shipped plugin content, which reaches Dev installs with the next merge to `testing`. No PR into `testing` sets a version; the rule is in the repo root `CLAUDE.md` (Conventions).
