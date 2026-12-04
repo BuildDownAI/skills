@@ -145,7 +145,7 @@ Three steps to use BuildDown skills in a claude.ai chat project:
 
 2. **Add the plugin from the repository.** In **Plugins** (`claude.ai/plugins`), open **Add › Add marketplace › Add from a repository** and enter `BuildDownAI/skills`. Then add `builddown` (Stable) or `builddown-dev` (Dev). Add only one. A Team or Enterprise org marketplace requires a private repo. Each member adds this public repo to their own account instead.
 
-   To look for a new version, open **Add › Manage marketplaces**, open the `skills` row's **…** menu, and select **Check for updates**. This refreshes the marketplace, but an installed plugin can stay on its old version afterwards; Claude Code updates as described under [Updating](#updating).
+   To look for a new version, open **Add › Manage marketplaces**, open the `skills` row's **…** menu, and select **Check for updates**. It moves an installed `builddown` to a new release, while an installed `builddown-dev` can stay on its old version afterwards. Claude Code updates as described under [Updating](#updating).
 
 3. **Optional: add `repo: <owner>/<name>` to the chat project's instructions.** The skills read every project mapping from the orchestrator at session start, so a chat works against all of them. Read-only skills (KG search, system questions) never need a repo. A skill that files issues or lands pull requests takes its target from the prompt, then from this line, and otherwise asks once which team, listing the mappings.
 
@@ -181,7 +181,7 @@ Which channel you're on depends on how you installed:
 |---|---|---|
 | `builddown` | **Stable** — pinned to the latest release tag | `marketplace add BuildDownAI/skills` + `install builddown@builddown` |
 | `builddown-dev` | **Dev** — tracks `testing` | `marketplace add BuildDownAI/skills` + `install builddown-dev@builddown` |
-| — | Pin to a specific tag | `./install.sh --from-git <url>@v1.0.0` |
+| — | Pin to a specific tag | `./install.sh --from-git <url>@v2.0.0` |
 | — | Unversioned | `./install.sh` from a checkout, or manual copy |
 
 **Stable** changes only when a release ships, and its version is the release number. **Dev** follows `testing`: its version is the commit it installed, and every new commit on `testing` is an update, including changes that haven't been through a release and some that change nothing in the skills. Check which version you have with `/plugin list --enabled`; for a Claude Code marketplace install, the line session start prints after `binding:` shows it too (`builddown 2.0.0`, `builddown-dev 062a895`). Skills 2.x need AI-Implement v2.0.0 or later, so an operator still on AI-Implement v1.1.0 upgrades it before updating the skills.
