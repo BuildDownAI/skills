@@ -9,11 +9,15 @@ metadata:
 
 # Build-Down Skill
 
-A bd-build-down drives open PRs to merge. Mission: fewer open PRs, cleaner tracker, no blockers left undocumented, no gaps left unfixed when they could be fixed in-session.
+A bd-build-down drives open PRs to merge. Mission: fewer open PRs, a cleaner tracker, no blocker left undocumented, and no gap left unfixed when it could be fixed in-session.
 
 **Guiding principle — drive to standard.** If a gap is visible and a coding-agent comment can fix it in the existing PR, post the comment now. Don't defer real work to "future bd-build-up" or "follow-up issue" when the fix is one comment away. The park-and-trash rule: if we're walking past it and can pick it up, we pick it up.
 
-**Autonomy default.** This skill runs autonomously by default. Post coding-agent comments, merge clean PRs, post learnings comments on the issues, and move issues between states without asking. Escalate to the user only for pattern breaks (defined below).
+**Autonomy default.** This skill acts and reports. Post coding-agent comments, merge clean PRs, post learnings comments on the issues, and move issues between states without asking. Do not stop after the survey to ask whether to go on, and do not ask before a merge that meets the criteria in Phase 4. The stops that stay are decisions that belong to a person: a pattern break (§2d), the plan for a fix in a feature-branch tree (Phase 5), and the top-of-tree PR (§2i). A question about a fact that the tracker, the PR, and the code cannot answer is also right to ask.
+
+**What is scarce.** A gap-fill round costs the pipeline about 20 minutes and $3–7, and a PR gets three of them (Phase 3 **Round cap**). The user's attention is the other limit. This session's reading is cheap next to both. So read enough to make each agent comment complete and each escalation worth the interruption. Do not hurry a merge decision to save a read. For throughput on many routine PRs, use `bd-super-build-down`.
+
+**Done when.** Every open PR in scope is merged, closed, or waiting on a named thing: an agent run, a person's decision, or a blocker. Every gap is fixed, filed, or logged. Each merged issue and each driven parent carries its learnings comment (Phase 6). The user has the roll-up in chat, with each waiting PR and what it waits for.
 
 ---
 
@@ -35,29 +39,9 @@ The skill is written assuming an AI coding agent that opens PRs in response to l
 
 ## Environment and Pipeline Context
 
-### Environment detection
+### Reach
 
-This skill runs in three environments with different capabilities. Detect which from available tools, state it at the start of the session, and adapt accordingly.
-
-**Chat environment (web/mobile, e.g., claude.ai):**
-- Has: tracker MCP, GitHub MCP (via connector), browser automation MCP (when extension active), project context, conversation memory, past-chat search
-- Lacks: bash, local filesystem, git, ability to run build commands or apply migrations
-- Use for: triage, sequencing, agent comments, merging via GitHub MCP, learnings comments, filing issues
-- bd-belay-on to a code-execution environment when: a conflict needs local resolution, a migration needs manual application, a test needs to run locally
-
-**Code-execution environment (terminal, e.g., Claude Code):**
-- Has: bash, local filesystem, git, can push commits, tracker MCP if configured
-- Lacks: project memory across sessions, broad strategic context
-- Use for: local conflict resolution, running build commands, applying migrations, testing fixes before push
-- bd-belay-on to chat when: the session needs strategic context about a PR's history or product intent
-
-**Code-reading agent (e.g., a desktop tool with deep filesystem access):**
-- Has: deep codebase reading, grep across files
-- Lacks: tracker MCP, GitHub MCP, project memory
-- Use for: narrow code pattern searches when chat's read operations are too slow
-- Most former code-reading-agent use cases are now better handled in chat with GitHub MCP
-
-**Opening declaration:** At session start, state the environment and primary tools. Example: *"Running in chat. Tracker MCP + GitHub MCP available, will use browser MCP if PR UI interaction is needed."*
+Use the tools this session has. Tracker and GitHub access are required, and session start checks them. A step that needs more than this session has (a local checkout to read or resolve a conflict by hand, a shell to run a command, a browser to try a preview) goes through `bd-belay-on`, which first looks for a way to do it in this session. An unattended run puts such a step in its escalation batch instead.
 
 ### Tracker Selection
 
@@ -65,11 +49,10 @@ Pick the active tracker at session start and load its adapter:
 
 - Take `{{TRACKER}}` from `tracker.kind` in the binding that `../bd-shared/session-start.md` resolved (`linear` or `jira`).
 - Read `trackers/{{TRACKER}}.md`. Every tracker-touching step below (issue scan, pickup trigger, post-merge completion, unblock, follow-up filing) follows that adapter's matching `## ` section.
-- State the tracker in the opening declaration.
 
 ### The AI coding agent pipeline (running system, not manual workflow)
 
-The pipeline runs continuously. Never treat pipeline state as a surprise.
+The pipeline runs continuously. Pipeline state is never a surprise.
 
 - When an issue carries the pickup signal (per the active adapter's **Pickup trigger** section) → the agent picks it up within minutes
 - Agent moves the issue to a working state and opens a PR against a branch named for the issue (exact states per the active adapter's **Issue scan & states** section)
@@ -86,7 +69,7 @@ Every PR opened by the AI coding agent should include a gap analysis comment wit
 - **⚠️ Gaps / Partial Implementation** — where the agent fell short or punted
 - **🔧 Manual Steps Required** — things the agent physically can't do (one-time infra setup, secret configuration, manual deploys)
 
-This document is the primary PR assessment. Read it first, before the diff. Verify its claims against code only for load-bearing items (acceptance criteria, security, data integrity, migrations).
+This document is the implementer's own report, and it is the map for triage: it says where to look. The merge decision still rests on the diff (§2c).
 
 If the agent in use doesn't produce a structured gap analysis, build the equivalent assessment from the PR description and diff before triaging.
 
@@ -98,33 +81,19 @@ If the agent in use doesn't produce a structured gap analysis, build the equival
 
 **Release planned work first.** If the session is pointed at a parent issue or a set of issues that carry no `{{IMPLEMENT_LABEL}}` yet, release them before you scan: until they start, there is no PR to drive. Follow `../bd-shared/pipeline.md` § Wave release and the active adapter's **Pickup trigger** section. For a parent with sub-issues, label the parent first, then every child — a child labelled before its parent cuts its PR from the repo base branch. For standalone issues, release only those whose blockers are Done. Do not release an issue the user said to hold, or an issue routed to the architect. Print one line that names the issues you released.
 
-Pull current state before assessing anything. Use tracker MCP and GitHub MCP in parallel.
+**Survey.** Pull current state before assessing anything, from the tracker and from GitHub in parallel.
 
-**Tracker scan:**
+From the tracker: the working state, the ready-for-triage state, and the pickup queue, per the active adapter's **Issue scan & states** section.
 
-Scan the tracker per the active adapter's **Issue scan & states** section (working state, ready-for-triage state, and the pickup queue).
+From GitHub, for each open PR on `{{REPO}}`:
 
-**GitHub PR scan:**
-Use GitHub MCP for structured PR data:
-- `list_pull_requests` for `{{REPO}}`, state: open
-- For each open PR, `get_pull_request` to capture title, branch, base, mergeable state, author
-- `get_pull_request_status` for CI check state
-- `get_pull_request_files` for diff summary
-- Read comments via PR page to find the gap analysis (posted by the AI coding agent)
-
-**Browser MCP supplement:** Use only when GitHub MCP data is incomplete — e.g., to visually confirm a conflict marker, read a threaded comment chain, or test a preview deploy URL.
-
-**What to read per PR, in this order:**
-
-1. PR title and linked issue ID (from the branch name or PR title)
-2. `get_issue` on the linked tracker issue to capture acceptance criteria
-3. Gap analysis comment (✅ / ⚠️ / 🔧 sections)
-4. CI check status (passing/failing/pending)
-5. Mergeable state (clean/conflicted/behind)
-6. Diff summary — file count and which paths changed
-7. For PRs with migrations: the migration filename and contents
-
-Don't read the full diff at this stage. Full diff reads are for verification in Phase 2, not orientation.
+- the linked issue (from the branch name or the PR title) and its acceptance criteria
+- the gap analysis comment (✅ / ⚠️ / 🔧 sections)
+- the CI check status (passing/failing/pending)
+- the mergeable state (clean/conflicted/behind)
+- the base branch: the repo base, or a grouping branch (§2i)
+- the changed paths
+- any migration, with its filename and contents
 
 **Present the orientation table:**
 
@@ -132,7 +101,7 @@ Don't read the full diff at this stage. Full diff reads are for verification in 
 PR # | Issue | Gap Count | Checks | Conflicts | Migration | Files | Age
 ```
 
-Flag any PR >5 days old — it's likely stale and needs a context check before normal triage.
+Mark any PR more than 5 days old. It may have drifted from its issue or its base; §2d item 6 says what to check.
 
 ### KG recon (if a KG is bound)
 
@@ -143,34 +112,25 @@ Advisory and non-blocking. If the project has no KG bound, skip this step silent
 
 ## Phase 2: Gap-Analysis-Driven Triage
 
-For each PR, work through its gap analysis section by section. The order matters: gaps before merge decisions.
+For each PR, settle its gaps before its merge decision.
 
 ### 2a. Process ⚠️ Gaps / Partial Implementation
 
-For each gap item, classify:
+Classify each gap item. Never drop a gap silently: fix it, file it, or log it.
 
-**Agent-fixable (default — act autonomously):**
-- Gap is a code-level fix (add a function, wire up a reporting call, add a test)
-- Scope is contained to the existing PR's files
-- No product decision required — the acceptance criteria or gap text tells you what to build
-- Not on the pattern-break list (Phase 2d)
+**Agent-fixable (the default — act).** The gap is a code-level fix (add a function, wire up a reporting call, add a test). Its scope is contained to the existing PR's files. It needs no product decision, because the acceptance criteria or the gap text says what to build. It is not on the pattern-break list (§2d).
 
-**Action:** Post an agent comment that specifies the fix. Use the template in Phase 3. Post without asking.
+**Action:** Post an agent comment that specifies the fix (Phase 3). Post without asking.
 
-**Out of scope (file follow-up issue):**
-- Gap describes work the original issue didn't require
-- Gap is a net-new feature the agent surfaced as "would be nice"
-- Gap requires a product decision
+**Out of scope (file a follow-up issue).** The gap describes work the original issue didn't require, a net-new feature the agent surfaced as "would be nice", or something that needs a product decision.
 
-**Action:** Create a new tracker issue. If the fix is well-scoped and should be worked on soon: pickup-ready (per the active adapter's **Follow-up filing** section), full context in the body. If it needs planning or discussion: parked with a note about why it was deferred. Never drop a gap silently — either fix it or file it.
+**Action:** Create a new tracker issue. If the fix is well-scoped and should be worked on soon: pickup-ready (per the active adapter's **Follow-up filing** section), full context in the body. If it needs planning or discussion: parked, with a note about why it was deferred.
 
-**Acceptable as-is (log only):**
-- Gap is cosmetic or describes an edge case outside acceptance criteria
-- Gap is explicitly scoped out by the issue body
+**Acceptable as-is (log only).** The gap is cosmetic, describes an edge case outside the acceptance criteria, or is explicitly scoped out by the issue body.
 
-**Action:** Note it in the issue's build-down learnings comment, do not act.
+**Action:** Note it in the issue's build-down learnings comment. Do not act.
 
-**Never acceptable as-is — surfaceless flags.** A gap that describes a feature flag or env var with no admin surface (the operator must run `fly secrets set` or redeploy to change it) is never acceptable as-is, regardless of how cosmetic it looks. Classify it as:
+**A surfaceless flag is never acceptable as-is.** A gap that describes a feature flag or env var with no admin surface (the operator must run `fly secrets set` or redeploy to change it) is never acceptable as-is, however cosmetic it looks. Classify it as:
 - **Agent-fixable** — when the relevant admin page already exists in the codebase (add the toggle there, store the value in settings, use the env var only as seed on first boot).
 - **Out of scope (file follow-up issue)** — when no suitable admin page exists yet; the follow-up issue must name the page, control, and storage in its `Setting surface:` field.
 
@@ -184,38 +144,38 @@ Manual steps are by nature not agent-fixable — the agent surfaces them because
 - Record every manual step in the issue's build-down learnings comment under `## Manual steps`, with its owner
 - If the manual step is something the user would want visibility on before merge (e.g., a secret that must exist before the first cron run), flag it in the pre-merge summary
 
-### 2c. Verify ✅ Implemented claims (load-bearing only)
+### 2c. Verify ✅ Implemented claims
 
-The agent's self-report is usually accurate but not always. Verify specifically when the claim touches:
+The agent's self-report is usually accurate but not always. Read the diff as far as the merge decision needs. Always check a claim against the diff when it touches:
 
-- Acceptance criteria from the tracker issue body (`get_issue` to retrieve)
+- Acceptance criteria from the tracker issue body
 - Security (auth, row-level security, credential handling)
 - Data integrity (migrations, schema, deletion logic)
 - Anything the user flagged in the original issue as load-bearing
 
-For each verification, cross-reference against the actual diff (`get_pull_request_files` or read the specific file). If the claim doesn't hold:
+Cosmetic items, logging additions, and minor helper functions stand on the report unless something looks off. When behaviour cannot be judged from the diff, test the preview: a quick inline check, or `bd-smoke-jumper` for a deeper one.
+
+If a claim doesn't hold:
 
 - Post an agent comment requesting the correction (autonomous)
 - Note the discrepancy in the issue's build-down learnings comment — patterns of over-claiming are pipeline signal worth tracking
 
-Do not verify every ✅ bullet. Cosmetic items, logging additions, minor helper functions don't need verification unless something looks off.
-
 ### 2d. Pattern-break escalation list
 
-Escalate to the user (ask before acting) when ANY of these apply:
+Escalate to the user (ask before acting) when any of these applies:
 
 1. **Gap requires a product decision** — "should we show X or Y?" — the user decides
 2. **Agent has already failed on this specific gap** in this PR (one prior attempt in the comment history)
-3. **Any SQL migration** — additive, data-only, or destructive. The architect (if defined) owns migration application. **A feature-branch (child-PR) base does not waive this** — the migration still rolls up to the real database (§2i).
-4. **Touches auth, row-level security, security middleware, or auth provider config** — never autonomous. **A feature-branch (child-PR) base does not waive this** — the change still rolls up to real users (§2i).
+3. **Any SQL migration** — additive, data-only, or destructive. The architect (if defined) owns migration application. A feature-branch (child-PR) base does not waive this — the migration still rolls up to the real database (§2i).
+4. **Touches auth, row-level security, security middleware, or auth provider config** — never autonomous. A feature-branch (child-PR) base does not waive this — the change still rolls up to real users (§2i).
 5. **Fix would reach the size threshold in `../bd-shared/issue-shape.md`, or cross PR boundaries**
-6. **PR is >5 days old** — context may have shifted, check before driving (relaxed for child PRs — §2i)
+6. **PR is >5 days old and its context has shifted.** Check first: is the base ahead in the files the PR changes, did the issue body or its acceptance bar change after the PR opened, did another merged PR do part of the work? Escalate when any answer is yes. When every answer is no, drive the PR as normal. (Advisory for child PRs — §2i.)
 7. **Child diff writes data a merge gate or review gate reads** — e.g., writing to a findings ledger, an approval mark, or a merge verdict. Treat as a scope change and escalate before the child merges, unless the issue body names that write.
 
-For escalations, present:
+Put each escalation to the user as one decision, per `../bd-shared/ste.md` § Decision style:
 
 ```
-🚨 Escalation: PR #{N} — {title}
+Escalation: PR #{N} — {title}
 
 Pattern break: {which rule triggered}
 Gap/issue: {description}
@@ -236,7 +196,7 @@ For any PR with a SQL migration:
 4. Include the raw SQL in the escalation so the architect can review directly
 5. Record the migration and its urgency under `## Manual steps` in the issue's build-down learnings comment
 
-Never auto-merge a PR with a migration, even if everything else is clean. The architect's visibility on migration timing is non-negotiable. (For single-operator setups: still surface the migration explicitly, don't merge it silently.)
+Do not merge a PR with a migration without this escalation, even when everything else is clean. The architect decides when a migration runs: code that deploys before its migration is applied is what breaks a production page. In a single-operator setup, show the migration to the user before the merge.
 
 ### 2f. Merge conflict handling
 
@@ -247,7 +207,7 @@ When a PR has a conflict:
 - Both branches added config entries → keep both
 - Independent additions to the same file with no functional overlap
 
-Post an agent comment (Phase 3 template) instructing `git merge <the PR's base branch>` — the branch the PR actually targets: a feature branch for a grouped child PR (§2i), otherwise the repo's **Default Branch** (resolve to the real ref; **never assume `main`** — it may be `testing`, `develop`, etc.) — and keeping both sets of changes. Do not merge until the agent resolves and re-verifies.
+Post an agent comment (Phase 3 template) instructing `git merge <the PR's base branch>` — the branch the PR actually targets: a feature branch for a grouped child PR (§2i), otherwise the repo's **Default Branch** (resolve to the real ref; never assume `main` — it may be `testing`, `develop`, etc.) — and keeping both sets of changes. Do not merge until the agent resolves and re-verifies.
 
 **If the conflict involves business logic (escalate):**
 - Both branches modified the same function differently
@@ -255,7 +215,7 @@ Post an agent comment (Phase 3 template) instructing `git merge <the PR's base b
 - Conflict in auth/security code
 - Changes that would behave differently based on resolution choice
 
-Escalate per Phase 2d with the conflict details and a resolution recommendation.
+Escalate per §2d with the conflict details and a resolution recommendation.
 
 ### 2g. Mock data awareness
 
@@ -266,51 +226,44 @@ PRs that show "No data" or "Not found" errors in preview usually indicate mock d
 
 ### 2h. Merge-sequencing analysis
 
-Before merging anything, check for file overlap across open PRs:
-
-- Via GitHub MCP: `get_pull_request_files` for each open PR, compare paths
-- Via code-execution environment: `git diff --name-only origin/{base}...origin/{branch}` per branch, then `comm -12` on sorted outputs. Use each PR's **real base** — a feature branch `ai-implement/feature/<key>` for a grouped child PR (§2i), otherwise the **Default Branch** (which is not necessarily `main`) — never hard-code `main`
+Before merging anything, compare the changed paths of the open PRs. Diff each PR against its **real base** — a feature branch `ai-implement/feature/<key>` for a grouped child PR (§2i), otherwise the **Default Branch**, which is not necessarily `main`.
 
 If any two open PRs touch the same file:
 - Flag in the triage table: "⚠️ Overlaps with PR #X on `{file}`"
-- Recommend merge order (smaller/simpler first, or backend before frontend if there's a dependency)
-- Pre-draft the agent conflict resolution comment for the second PR so it's ready when the conflict appears post-merge
-- Never merge overlapping PRs simultaneously
+- Choose the merge order (smaller/simpler first, or backend before frontend if there's a dependency)
+- Never merge overlapping PRs simultaneously. Merge one, then re-check the other
+- Write the conflict comment for the second PR when the conflict appears, with the real conflict in hand (Phase 3)
 
-Recommended merge order (when no overlap or dependencies dictate):
+Default merge order (when no overlap or dependency dictates):
 
 1. Smallest clean PRs first (fastest to verify, smallest blast radius)
 2. Backend before frontend (when frontend depends on backend API)
-3. PRs that unblock the most downstream work (check `blockedBy` on tracker issues)
+3. PRs that unblock the most downstream work (check the blocking relations on tracker issues)
 4. Oldest among equals (don't let PRs go stale)
-
-Phase 2h's ordering rules override any default "oldest first" instinct.
 
 ### 2i. Feature-branch grouping (both trackers)
 
 When AI-Implement parent/child **feature-branch grouping** is in play, not every PR targets the repo base branch. See `../bd-shared/feature-branch-grouping.md` for the full model. What changes for triage:
 
-**Per-child rigor (process layer atop BDS-26's recognition layer).** A grouped tree — feature *or* multi-issue — is **N first-class PRs, not one unit.** Each child PR gets the same full build-down treatment as a standalone PR: read the gap analysis, tier-classify it, run bd-smoke-jumper/verify, drive agent gap-fills to resolution, apply the same merge criteria — before it merges into the group branch. The sandbox changes only where the change lands, not the standard it must meet.
+**Per-child rigor (process layer atop BDS-26's recognition layer).** A grouped tree — feature *or* multi-issue — is **N first-class PRs, not one unit.** Each child PR gets the same full build-down treatment as a standalone PR: read the gap analysis, classify its gaps, verify (bd-smoke-jumper where behaviour needs a test), drive agent gap-fills to resolution, apply the same merge criteria — before it merges into the group branch. The sandbox changes only where the change lands, not the standard it must meet.
 
 - **Two grouping modes, one recognition rule.** A grouped base branch is `ai-implement/<mode>/<key>` — `<mode>` is `feature` (default) or `multi-issue` (the parent's description carries a `# ai-implement.yml` block with `feature_branch.mode: multi-issue`). **The mode changes only the branch path segment** — treat `ai-implement/multi-issue/<key>` exactly like `ai-implement/feature/<key>` for every rule below. The top-of-tree PR body lists the grouped child issues under **`Grouped issues:`** — use it to confirm every child landed. (If a roll-up PR lacks the line — older PR / hand-opened — confirm child landing against the tracker's parent/child hierarchy instead.)
 - **Recognize the PR class by base branch + title:**
-  - **Child PR** — base is a feature branch `ai-implement/feature/<key>` (not the repo base). It lands in a **contained sandbox**, not the Default Branch — so merge it *more* aggressively than a normal PR (see "Sandbox posture" below), with *all conflict and diff operations using that feature branch as base, not the Default Branch* (see §2f, §2h).
+  - **Child PR** — base is a feature branch `ai-implement/feature/<key>` (not the repo base). It lands in a **contained sandbox**, not the Default Branch — so merge it *more* readily than a normal PR (see "Sandbox posture" below), with *all conflict and diff operations using that feature branch as base, not the Default Branch* (see §2f, §2h).
   - **Top-of-tree PR** — title `[ai-implement] Feature branch ready for review`, head `ai-implement/feature/<key>` → repo base. This is the **human-review gate for the whole integrated feature.** Review the feature branch as a unit; merge it **last**, after every child has landed (see Phase 4 merge criteria).
-- **Sandbox posture for child PRs — lower the merge bar, but keep the load-bearing gates.** The child PR's blast radius is the feature branch; the whole feature still gets the top-of-tree human gate. So:
+- **Sandbox posture for child PRs — lower the merge bar, keep the load-bearing gates.** The child PR's blast radius is the feature branch; the whole feature still gets the top-of-tree human gate. So:
   - **Still drive gaps to standard** — post the `@agent` comment for every fixable ⚠️ gap, same as always.
   - **Lower the *merge-blocking* bar.** A clean child PR with only a residual *non-load-bearing* gap (cosmetic, edge case, polish) can merge now — **file the residual as a new child issue under the same feature node**, pickup-ready per the active adapter's **Follow-up filing** section, so it runs before roll-up. A residual filed without the pickup signal holds the tree until someone releases or closes it (cascade notes below). Don't hold a contained PR for polish.
-  - **Relax merge-sequencing, file-overlap, and staleness** — overlap between two child PRs resolves inside the feature branch; Phase 2h ordering and the >5-day flag are advisory here, not blocking.
-  - **Auth and migrations STILL escalate (§2d/§2e) — the feature branch is NOT an exemption.** Grouping defers *where* the change lands, not *whether* it's reviewed: the migration rolls up to the real database and the auth change to real users, and the top-of-tree PR is one human glance at a multi-issue diff, not a migration review. "It's just a sandbox," "it can be tightened in a follow-up before roll-up," and "the roll-up review will catch it" are exactly the rationalizations that land an unreviewed migration in production. If a child PR touches a SQL migration or auth/security, escalate — the base branch is irrelevant to that decision.
-- **Internal roll-ups are NOT PRs.** AI-Implement merges a completed child feature branch into its parent's branch with a direct `git merge` (commit `[ai-implement] Automated feature-branch roll-up`).
+  - **Relax merge-sequencing, file-overlap, and staleness** — overlap between two child PRs resolves inside the feature branch; §2h ordering and the >5-day check are advisory here, not blocking.
+  - **Auth and migrations escalate on a child PR too (§2d, §2e).** Grouping changes *where* the change lands, not *whether* a person reviews it. The migration rolls up to the real database and the auth change to real users, and the top-of-tree PR is one human look at a multi-issue diff, not a migration review. The base branch has no bearing on that decision.
+- **Internal roll-ups are not PRs.** AI-Implement merges a completed child feature branch into its parent's branch with a direct `git merge` (commit `[ai-implement] Automated feature-branch roll-up`).
   Don't look for a roll-up PR and don't create one.
 - **A roll-up can conflict silently.** Symptom: a child issue is Done but its work is missing from the parent feature branch (or the parent's closing-work PR is missing expected child changes). That's a **roll-up conflict** needing a manual `git merge` of the child feature branch into the parent — surface it as a manual step (Phase 5), don't `@agent` it.
 - **Merge order is bottom-up:** leaf child PRs → parent's closing-work PR → (internal roll-ups happen automatically) → top-of-tree PR last.
-- **Completion checkpoint — required once all children land.** When every child has merged and the top-of-tree PR (`ai-implement/<mode>/<key> → base`) is open + green:
-  1. **Explicitly state "grouped tree complete — {one-line summary}."** Never slide from "children landed" into the next action without this finished→confirm beat.
-  2. **Post the mandatory `# ai-implement-build-down-learnings` comment on the umbrella/parent issue.**
-     The grouped-tree gate is a build-down session close for that tree — the capstone is required at this point, same as at the end of any session (Phase 6). This step is named and explicit so it cannot be skipped when a tree finishes.
-  3. **Run one integrated review of the feature branch** (`base...feature`) before surfacing the top-of-tree PR. Check writer→reader pairs across files — the cross-file issues per-child review cannot see. After one clean full review, record the reviewed SHA; review only the delta since that SHA on subsequent reviews.
-  4. **Ask before proceeding or handing off.** Surface the top-of-tree PR for human review and wait for explicit confirmation — in addition to the existing "never auto-merge" guardrail.
+- **Completion checkpoint — once all children land.** When every child has merged and the top-of-tree PR (`ai-implement/<mode>/<key> → base`) is open + green, the tree is at its gate. Before anything else:
+  1. **Post the `# ai-implement-build-down-learnings` capstone on the umbrella/parent issue.** The grouped-tree gate is a build-down session close for that tree, so the capstone is due here, as at the end of any session (Phase 6).
+  2. **Run one integrated review of the feature branch** (`base...feature`). Check writer→reader pairs across files — the cross-file issues per-child review cannot see. After one clean full review, record the reviewed SHA; review only the delta since that SHA on subsequent reviews.
+  3. **Tell the user the tree is complete, in one line, and surface the top-of-tree PR.** Wait for explicit confirmation before merging it or handing off. This is the human gate.
 - **Autonomous driving lives in `bd-super-build-down`.** Driving a grouped tree to its gate in an unattended loop (poll → verify → merge each child → completion checkpoint) belongs to `bd-super-build-down`. `bd-build-down` is fully compatible — it carries all the per-child rigor, completion checkpoint, and capstone above — but for the autonomous driving loop, invoke `bd-super-build-down` rather than recreating it here.
 
 **Staging a tree for dispatch.** Create the parent unlabelled, create every child with its `blockedBy` relations, then label the parent and every child in one pass, parent first (`../bd-shared/pipeline.md` § Wave release and § Designation order). If you find child PRs already based on the repo base branch, tear them down (close PR + delete branch), fix labels in that order, and re-release — retargeting after the fact is error-prone.
@@ -329,6 +282,8 @@ When AI-Implement parent/child **feature-branch grouping** is in play, not every
 
 ## Phase 3: Agent Comment Templates and Posting
 
+An agent comment is a dispatch: it starts a run, and the agent reads it cold. Declare the gap and the outcome it must reach. Do not script the edit (`../bd-shared/issue-body.md` § Declare the surface).
+
 ### Template: single gap fix
 
 ```
@@ -336,9 +291,7 @@ When AI-Implement parent/child **feature-branch grouping** is in play, not every
 
 **Gap:** {quote the gap analysis bullet verbatim}
 
-**Resolution:** {specific, testable instruction}
-- {file path and what to change}
-- {expected behavior after fix}
+**Required outcome:** {what must be true after the fix — the behaviour, and the files it lives in}
 
 **Verification:**
 - {specific behavioral check}
@@ -371,14 +324,13 @@ For PRs with multiple conflicts, use labeled sections (Conflict 1, Conflict 2, e
 Before posting, resolve every `{ISSUE-ID}` placeholder to the real issue ID:
 
 - This PR's issue: from the PR title or branch name
-- The base-side conflicting issue (whatever already landed on the PR's base): check recent merge history via GitHub MCP `list_pull_requests` with state closed, find the PR that touched the same file, read its linked issue
-- The `<base branch>` placeholder: resolve to the PR's actual base ref — the repo's **Default Branch**, or a feature branch `ai-implement/feature/<key>` for a grouped child (§2i). Never hard-code `main`
+- The base-side conflicting issue (whatever already landed on the PR's base): find the recently merged PR that touched the same file, and read its linked issue
 
 If resolution is unclear, ask the user — don't leave literal `{ISSUE-ID}` in a posted comment.
 
 ### Trigger readiness gate (before every coding-agent comment)
 
-Treat an agent comment as a dispatch, not passive prose. Before posting, capture the PR's current head SHA and the configured agent or pipeline state, then apply this gate:
+The order of this gate matters: a comment posted into a running cycle is lost or races the run. Before posting, capture the PR's current head SHA and the configured agent or pipeline state, then apply this gate:
 
 1. **Wait for PR registration.** For AI-Implement, do not post `/ai-implement` while the implementation run exists but the PR association or final gap-analysis/ready signal is not yet visible.
 2. **Wait for the active cycle to finish.** Do not post while implementation, post-push review, review-fix, or gap analysis for that PR is queued or running.
@@ -392,7 +344,7 @@ If AI-Implement replies that it has no record of the PR (or an equivalent regist
 
 The trigger is accepted only when the configured agent acknowledges or queues it for the current head without an immediate registration error.
 
-### Round cap (hard rule)
+### Round cap
 
 **At most three gap-fill rounds per PR.** Count every `@agent` comment that dispatches a fix run, conflict resolutions excluded. After the third, the PR merges if CI is green and no open finding changes a retry decision, a credential or authorization posture, or data integrity — and every remaining finding goes into **one** follow-up issue, filed pickup-ready. Doc wording, test hygiene, naming, and consistency nits are never merge blockers past round three.
 
@@ -411,11 +363,9 @@ The orchestrator leaves the issue alone when the closed PR is a roll-up, when th
 ### Posting rules
 
 - **Never wrap the agent mention in backticks** — markdown rendering can prevent the agent from recognizing it
-- **Always instruct `git merge <base branch>` explicitly** for conflict resolution — the PR's base (a feature branch for a grouped child PR per §2i, otherwise the **Default Branch**; not assumed to be `main`); many coding agents default to forward-port, which leaves conflicts visible on GitHub
+- **Always instruct `git merge <base branch>` explicitly** for conflict resolution — many coding agents default to forward-port, which leaves conflicts visible on GitHub
 - **Include the build command as verification** for any typed-code change
 - **Post autonomously** for agent-fixable gaps and clear-cut conflicts
-- **Post via GitHub MCP** (`add_issue_comment` or PR comment equivalent) as the primary method
-- **Browser MCP fallback** if GitHub MCP fails or the comment needs threading — use form input to type into the comment box, then ask for confirmation before clicking Comment
 
 ### After posting
 
@@ -430,32 +380,32 @@ The orchestrator leaves the issue alone when the closed PR is a roll-up, when th
 
 A PR is clean to merge when all of these are true:
 
-- ✅ All ⚠️ Gaps are resolved (fixed, filed as follow-ups, or acknowledged as out of scope) — on a **child PR** (§2i), a residual non-load-bearing gap filed as a new child issue counts as resolved
-- ✅ CI checks passing (or a known transient infra failure is the only failure)
-- ✅ No merge conflicts (relaxed/advisory for **child PRs** — they resolve inside the feature branch, §2i)
-- ✅ No SQL migrations (those escalate per 2e — **on every PR class, child PRs included**)
-- ✅ No auth/security changes (those escalate per 2d — **on every PR class, child PRs included**)
-- ✅ Verified ✅ Implemented claims hold up
-- ✅ Not the **top-of-tree `feature → base` PR** — that one is a human-review gate (§2i); surface it, review the integrated feature, and merge it explicitly last, never as a routine auto-merge
+- All ⚠️ Gaps are resolved (fixed, filed as follow-ups, or acknowledged as out of scope) — on a **child PR** (§2i), a residual non-load-bearing gap filed as a new child issue counts as resolved
+- CI checks are passing (or a known transient infra failure is the only failure)
+- It has no merge conflicts (advisory for **child PRs** — they resolve inside the feature branch, §2i)
+- It has no SQL migrations (those escalate per §2e — on every PR class, child PRs included)
+- It has no auth/security changes (those escalate per §2d — on every PR class, child PRs included)
+- The ✅ Implemented claims that §2c checks hold up
+- It is not the **top-of-tree `feature → base` PR** — that one is a human-review gate (§2i); surface it, review the integrated feature, and merge it explicitly last, never as a routine auto-merge
 
-Merge via GitHub MCP using squash merge as the default method. After merging:
+Merge with squash as the default method, unless the repo says otherwise. After merging:
 
-- Verify the PR status shows merged
+- Confirm the PR shows as merged
 - Complete the linked issue per the active adapter's **Post-merge completion** section.
-- **Post the issue's build-down learnings comment** (placement rule, `../bd-shared/learnings-comments.md`): a `# ai-implement-build-down-learnings` comment ON THE MERGED ISSUE with the merge-time findings — smoke fixes, review-iteration causes, what landing surfaced. Mirror any learnings-worthy smoke/review finding from the PR thread into it: the KG ingests issue comments but **never PR comment threads**, so the PR copy alone is invisible to the graph. An uneventful merge gets one short outcome line, not silence.
+- **Post the issue's build-down learnings comment** (placement rule, `../bd-shared/learnings-comments.md`): a `# ai-implement-build-down-learnings` comment on the merged issue with the merge-time findings — smoke fixes, review-iteration causes, what landing surfaced. Mirror any learnings-worthy smoke/review finding from the PR thread into it: the KG ingests issue comments but never PR comment threads, so the PR copy alone is invisible to the graph. An uneventful merge gets one short outcome line, not silence.
 - Re-resolve `{{IMPLEMENT_LABEL}}` per `../bd-shared/pickup-label.md` before assigning the label to unblocked issues.
 - Release any issues the merge unblocks, per the active adapter's **Unblock dependents** section.
 
 ### Post-merge sweep
 
-After each merge, re-evaluate remaining open PRs:
+After each merge, re-evaluate the remaining open PRs:
 
-- Do any now have conflicts against the now-updated base branch? (Check `get_pull_request` mergeable state)
-- If so, post the pre-drafted agent conflict comment for each
+- Do any now have conflicts against the now-updated base branch?
+- If so, post the agent conflict comment for each (Phase 3)
 
 ### Transient infra failure handling
 
-A timeout or infrastructure error on the preview deploy is transient, not a code issue. Recommendation in that case: re-run the deploy job, don't block merge. If three re-runs in a row fail, escalate — the infra provider may be degraded.
+A timeout or infrastructure error on the preview deploy is transient, not a code issue. Re-run the deploy job; don't block merge. If three re-runs in a row fail, escalate — the infra provider may be degraded.
 
 ---
 
@@ -484,7 +434,7 @@ Default toward pickup-ready when the work is scoped and deterministic. Parked is
 
 ### Fixes found in a feature-branch tree go through build-up
 
-A fix that a child-PR review, a roll-up review, or a cross-repo review finds in a grouped tree (§2i) is planned work. Run the bd-build-up steps before you file or write anything.
+A fix that a child-PR review, a roll-up review, or a cross-repo review finds in a grouped tree (§2i) is planned work.
 
 1. Plan the fix with the bd-build-up steps before you file or write anything. Shape it per `../bd-shared/issue-shape.md`. Write the `## Files` block and body per `../bd-shared/issue-body.md`. Verify every anchor per `../bd-shared/anchor-verification.md`. Add acceptance tests at the tier the repo requires.
 2. Show the plan to the user before filing. Wait for approval (bd-build-up Phase 2 "Present and iterate"). A fix that changes a contract, a migration, auth, or stored data is the user's decision.
@@ -564,23 +514,21 @@ Per PR this session drove or observed:
 
 ---
 
-## Key Principles (the non-negotiables)
+## What does not bend
 
 1. **The PR branch belongs to the AI coding agent.** Never edit a PR branch directly. Never push commits to it. All changes go through agent comments. Exception: main-branch hotfixes unrelated to any open PR.
 
-2. **Drive to standard now.** If a gap is scoped and the agent can fix it in-session, post the comment. Don't defer real work to "future bd-build-up."
+2. **A person decides migrations, auth changes, and the top-of-tree PR.** On every PR class, child PRs included (§2d, §2e, §2i).
 
-3. **Follow-up context determines state.** Discovery in bd-build-down → pickup-ready (per the active adapter) if scoped. Parked only for planning.
+3. **No gap is dropped silently.** It is fixed in the PR, filed as a follow-up, or logged in the learnings comment (§2a).
 
-4. **Autonomous by default, escalate only on pattern breaks.** See the Phase 2d list. Everything else, act.
+4. **Three gap-fill rounds per PR.** After the third, the PR merges or its findings go into one follow-up issue (Phase 3 **Round cap**).
 
-5. **The gap analysis is the primary assessment document.** Read it first, verify load-bearing claims against the diff, act on each ⚠️ item explicitly.
+5. **Every session closes with a `# ai-implement-build-down-learnings` comment on each driven parent.** It is the durable record of outcome (incl. `closed-unmerged` failures), deltas, and harness/model provenance. A session that ends without it is not done. See `../bd-shared/learnings-comments.md`.
 
-6. **Reading is free; writing requires care.** Read PRs, diffs, comments liberally. Write operations (agent comments, merges, issue filings) are autonomous but logged. Escalations are the exception, not the default.
+6. **Fixes in a feature-branch tree go through build-up, not direct filing.** A fix found in a child-PR, roll-up, or cross-repo review is planned work. Run the bd-build-up steps, get approval, then file.
 
-7. **Every session closes with a `# ai-implement-build-down-learnings` comment on each driven parent.** Required, not optional — the durable record of outcome (incl. `closed-unmerged` failures), deltas, and harness/model provenance. A session that ends without it is not done. See `../bd-shared/learnings-comments.md`.
-
-8. **Fixes in a feature-branch tree go through build-up, not direct filing.** A fix found in a child-PR, roll-up, or cross-repo review is planned work. Run the bd-build-up steps, get approval, then file.
+Everything else is yours to judge: act, and report what you did.
 
 ---
 
@@ -593,12 +541,9 @@ Per PR this session drove or observed:
 | Preview deploy timeout | Transient infra | Re-run deploy job |
 | GitHub still shows conflicts after agent ran | Agent forward-ported instead of merging | Post new agent comment instructing `git merge <base branch>` |
 | `/ai-implement` says it has no record of the PR, or a follow-up overlaps an active review cycle | Agent trigger was posted before the PR reached current-head terminal readiness | Retain the instruction, wait through the Phase 3 trigger readiness gate, then post or repost once |
-| Merged a migration/auth child PR because it targeted a feature branch | Treated the sandbox as a review exemption | It isn't — the change rolls up to real DB/users. Escalate migrations/auth on every PR class (§2i, §2d/§2e) |
 | Gap analysis flags columns that exist | Agent didn't check current schema | Cross-reference the schema source of truth |
-| Merging breaks a prod page | Code deployed before migration applied | The Phase 2e escalation exists to prevent this — the most common footgun |
-| PR open >5 days with no activity | Likely stale | Check context before driving; may need rebase or close |
-| A driven PR was closed without merging | Failure outcome, not a silent gap | Record it as `closed-unmerged (failure)` in the parent's `# ai-implement-build-down-learnings` comment with the concrete reason |
-| A hand-written fix PR into a feature branch breaks a contract | Fix was filed as a quick follow-up, skipping the pipeline's independent review | Use the build-up steps in "Fixes found in a feature-branch tree go through build-up" above |
+| Merging breaks a prod page | Code deployed before migration applied | The §2e escalation exists to prevent this — the most common footgun |
+| PR open >5 days with no activity | Likely stale | Run the §2d item 6 check before driving; may need rebase or close |
 
 If a symptom doesn't clearly match a row, don't force-fit. Investigate and escalate.
 

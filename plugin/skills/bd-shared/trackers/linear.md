@@ -8,11 +8,6 @@ Everything else applies to both.
 ## MCP & discovery
 
 - **Session start:** Run `../../bd-shared/session-start.md`. The Linear connector is the one found in step 4 (the one tool whose name ends in `__list_teams`); the team is `tracker.team` from the binding. The pickup label is `pickupLabel` from the binding (rule 1 of `../pickup-label.md`).
-- **Chat (web/mobile):** Linear MCP, GitHub MCP, conversation memory. Lacks local FS / bash. bd-belay-on to a code-reading agent for codebase reads.
-- **Code-execution (terminal):** bash, local FS, git. Lacks project memory. Use for codebase reads and — in bd-mega-build-up — for writing ADRs and glossary entries into the repo, then hand back to chat for filing.
-- **Pair pattern (mega only):** Write the ADRs to `{{ADR_DIR}}` in the repo during the grill, then link them into Linear from chat as a Project Document.
-
-**Opening declaration:** State environment, primary tools, and which mode you'll be running. Example: *"Running in chat. Linear MCP for filing. Mode 2 (New Design)."*
 
 ## Container
 

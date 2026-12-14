@@ -1,0 +1,83 @@
+{
+  "tools": [
+    {
+      "name": "get_project_binding",
+      "description": "Returns every project mapping on this orchestrator: team, repo, defaultBranch, tracker, pickupLabel, reviewProcess and kg. Takes no arguments. Read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "get_session_identity",
+      "description": "Returns the signed-in caller: email, role, token client path and refresh expiry. Read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "get_tenant_health",
+      "description": "Returns an orchestrator health summary: runner mode, in-flight job count, awaitingDecisionCount, pending gap-fill count, project count and the last setup-check run. Read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "list_projects",
+      "description": "Lists all configured project mappings: team key, repo, execution mode, backend, provider, paused state, capacity cap, autoMerge, reviewProcess, autoApprovePlans and prDispatchBudget. Read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "list_in_flight_jobs",
+      "description": "Lists all currently dispatching or running jobs with their issue identifier, repo, phase and elapsed seconds. Read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "list_issue_statuses",
+      "description": "One entry per in-scope issue: open issues matching the pickup query in any state, plus merged and failed issues from the last 7 days. States: ready, planning, awaiting-approval, plan-approved, implementing, pr-ready, merged, failed, unknown. Read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "list_open_pulls",
+      "description": "One entry per open PR in every mapped repository. workflow.state is active when work remains and settled when it does not. Read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "get_issue_dispatch_status",
+      "description": "Returns the dispatch status for one issue identifier: in-flight flag, dedup entry, the last five dispatches, the breaker for each phase (failures, last conclusion, parked) and the setup checks that need attention. Read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "identifier": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "identifier"
+        ]
+      }
+    },
+    {
+      "name": "list_dispatch_reservations",
+      "description": "Lists every held dispatch reservation with its age in seconds. Read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

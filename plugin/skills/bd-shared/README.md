@@ -16,13 +16,13 @@ It ships with the skills on every install channel: each catalog entry installs t
 | `feature-branch-grouping.md` | The full feature-branch model, both providers — operator reference | build-down, super-build-down, smoke-jumper, summit-push, mega adapters |
 | `learnings-comments.md` | The `# ai-implement-*-learnings` comment convention | build-up, mega-build-up, build-down, super-build-down, belay-on |
 | `tools/verify-issue-files.py` | The shape linter: checks a draft issue's `## Files` list against the repo and the shape rules | build-up, mega-build-up |
-| `session-start.md` | Session start — Step 0 client and required-tool check (stops with a named message if `client: claude-code` in chat or a required tool is absent), then orchestrator discovery by tool suffix, repo slug, binding, tracker workspace check, per-repo facts; every skill except bd-belay-on runs it first | all skills except bd-belay-on |
+| `session-start.md` | Session start — Step 0 client and required-tool check (stops with a named message if `client: claude-code` in chat or a required tool is absent), then orchestrator discovery by tool suffix, repo slug, binding, tracker workspace check, per-repo facts, and the rule to report a problem with the skills or the session; every skill except bd-belay-on runs it first | all skills except bd-belay-on |
 | `pickup-label.md` | The pickup-label resolution procedure — three-tier chain (orchestrator → project binding → default), re-resolve rule, Jira carve-out | build-up, mega-build-up (landing skills added by BDS-77/78) |
 | `kg-binding.md` | The `get_project_binding` response shape; discovery lives in `session-start.md` | kg-create, kg-refresh, kg-search |
-| `orchestrator-auth.md` | Orchestrator auth health — the 48-hour refresh-expiry warning after `get_session_identity`, and the one-line 401 recovery hint per client path | kg-create, kg-refresh, mega-kg-refresh, kg-search, system-questions |
+| `orchestrator-auth.md` | Orchestrator auth health — the 48-hour refresh-expiry warning after `get_session_identity`, and the one-line 401 recovery hint per client path | kg-create, kg-refresh, mega-kg-refresh, kg-search, system-questions, icefall |
 | `kg-recon.md` | The shared KG recon procedure — guard, query, staleness, silent skip | every KG-aware skill |
 | `kg-learnings-loop.md` | Feeding base-relevant patterns back to the KG template | kg-create, kg-refresh |
-| `trackers/linear.md`<br>`trackers/jira.md` | The tracker adapters — container, overlap search, pickup trigger, wave staging, create fields, dependencies, status check, feature-node designation | build-up, mega-build-up |
+| `trackers/linear.md`<br>`trackers/jira.md` | The tracker adapters — container, overlap search, pickup trigger, wave staging, create fields, dependencies, status check, feature-node designation | build-up, mega-build-up, summit-push, traverse |
 
 ## The tracker adapters
 
