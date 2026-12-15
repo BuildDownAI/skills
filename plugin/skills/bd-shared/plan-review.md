@@ -4,7 +4,7 @@ After the user approves the plan, when every body is written and has passed the 
 
 ## Who reviews
 
-Each round uses a new reviewer that did not write the bodies and has not seen an earlier round: a sub-agent, where the client has them. Give it the body files or texts, the repository and the branch the work applies to, the goal in two or three sentences, and the decisions that the user made as fixed constraints that it does not reopen. Do not give it the planner's own conclusions or the results of earlier rounds. It only reads. Where the client has no sub-agents, the planner does the round itself, opens every anchor again, and tells the user that the review was not independent.
+Each round uses a new reviewer that did not write the bodies and has not seen an earlier round: a sub-agent, where the client has them. Give it the body files or texts, the repository and the branch the work applies to, the goal in two or three sentences, and the answers that the user gave to earlier blockers or questions, as fixed constraints that it does not reopen. The reviewer may challenge every other part of the approved plan. Do not give it the planner's own conclusions or the results of earlier rounds. It only reads. Where the client has no sub-agents, the planner does the round itself, opens every anchor again, and tells the user that the review was not independent.
 
 ## What a blocker is
 
@@ -26,7 +26,7 @@ Blockers, each with the issue, the evidence (file and line) and the smallest fix
 
 ## After each round
 
-The planner confirms each blocker in the code before it changes a body, and drops one that is not real, with the reason. It fixes the rest, takes the notes that make a body clearer, and runs the filing check again. A fix that changes what the user approved (scope, number of issues, a contract, stored data, routing) goes back to the user first. A blocker that the user declines is closed.
+The planner confirms each blocker in the code before it changes a body, and drops one that is not real, with the reason. It fixes the rest, takes the notes that make a body clearer, and runs the filing check again. A fix that changes what the user approved (scope, number of issues, a contract, stored data, routing) goes back to the user first. The next round waits for the answer, and the answer is the approval for that change. A blocker that the user declines is closed.
 
 ## Keep it simple
 
@@ -34,7 +34,7 @@ A fix removes or changes before it adds. When a fix makes a body longer or adds 
 
 ## When the loop stops
 
-A round that finds no confirmed blocker ends the loop. The planner then changes no body, and shows the remaining notes to the user. So no text is filed that a reviewer did not see. A blocker that the planner dropped as not real does not count, and neither does one that the user declined. The limit is 4 rounds. When round 4 still finds confirmed blockers, nothing is filed or labelled: the planner shows the user what remains and asks whether to change the plan, file without the pickup signal, or stop. Filing without the pickup signal is the user's own exception to the rule that every held issue is fixed before it is filed. After round 4 the planner changes no body before the user answers. Only a plan or body that changes after round 4 starts a new count, after a new approval.
+A round that finds no confirmed blocker ends the loop. The planner then changes no body, and shows the remaining notes to the user. Filing does not wait for a reply to the notes. So no text is filed that a reviewer did not see. A blocker that the planner dropped as not real does not count, and neither does one that the user declined. The limit is 4 rounds. When round 4 still finds confirmed blockers, nothing is filed or labelled: the planner shows the user what remains and asks whether to change the plan, file without the pickup signal, or stop. Filing without the pickup signal is the user's own exception to the rule that every held issue is fixed before it is filed. After round 4 the planner changes no body before the user answers. Only a plan or body that changes after round 4 starts a new count, after a new approval.
 
 ## What the user sees
 
