@@ -29,3 +29,4 @@ None yet. The steps every release takes are in [Cutting a release](cutting-a-rel
 Add a dated line here whenever `testing` gains something the release will need.
 
 - 2026-12-03 — reset after v2.0.0, on `testing@2862f08` (the back-merge, #179).
+- 2026-12-15 BDS-125 — `anchor-verification.md` gains a "Find every place, not only one" section with three rules for lists, removed settings, and changed functions, plus three new observed cases (AII-2407, AII-2408, AII-2419).
