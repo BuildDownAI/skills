@@ -1,6 +1,6 @@
 # Plan review loop
 
-After every body is written and has passed the filing check, and before the issues are filed, run a review loop on those bodies. The loop also runs on issues that are filed and carry no pickup signal when the user asks for one. It does not run when the skill files nothing (a brief), or when the user says to skip it. The loop belongs to a `bd-build-up` session; another skill runs it only when that skill explicitly points to this file. An issue key that does not exist yet, for example in `Blocked by:`, is not a blocker.
+After the user approves the plan, when every body is written and has passed the filing check, and before the issues are filed, run a review loop on those bodies. The loop also runs on issues that are filed and carry no pickup signal when the user asks for one. It does not run when the skill files nothing (a brief), or when the user says to skip it. The loop belongs to a `bd-build-up` session; another skill runs it only when that skill explicitly points to this file. An issue key that does not exist yet, for example in `Blocked by:`, is not a blocker.
 
 ## Who reviews
 
@@ -34,7 +34,7 @@ A fix removes or changes before it adds. When a fix makes a body longer or adds 
 
 ## When the loop stops
 
-A round that finds no confirmed blocker ends the loop. The planner then changes no body, and shows the remaining notes to the user. So no text is filed that a reviewer did not see. A blocker that the planner dropped as not real does not count, and neither does one that the user declined. The limit is 4 rounds. When round 4 still finds confirmed blockers, nothing is filed or labelled: the planner shows the user what remains and asks whether to change the plan, file without the pickup signal, or stop. Only a plan or body that changes after round 4 starts a new count, after a new approval.
+A round that finds no confirmed blocker ends the loop. The planner then changes no body, and shows the remaining notes to the user. So no text is filed that a reviewer did not see. A blocker that the planner dropped as not real does not count, and neither does one that the user declined. The limit is 4 rounds. When round 4 still finds confirmed blockers, nothing is filed or labelled: the planner shows the user what remains and asks whether to change the plan, file without the pickup signal, or stop. Filing without the pickup signal is the user's own exception to the rule that every held issue is fixed before it is filed. After round 4 the planner changes no body before the user answers. Only a plan or body that changes after round 4 starts a new count, after a new approval.
 
 ## What the user sees
 
