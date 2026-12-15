@@ -30,3 +30,4 @@ Add a dated line here whenever `testing` gains something the release will need.
 
 - 2026-12-03 — reset after v2.0.0, on `testing@2862f08` (the back-merge, #179).
 - 2026-12-15 BDS-125 — `anchor-verification.md` gains a "Find every place, not only one" section with three rules for lists, removed settings, and changed functions, plus three new observed cases (AII-2407, AII-2408, AII-2419).
+- 2026-12-15 BDS-126 — `plan-review.md` added to `bd-shared`: a review loop that runs after the filing check, before filing, with up to 4 rounds and a new reviewer per round; `bd-build-up` gains the simplest-design rule at the start of § Issue design and a pointer to the loop after the filing check paragraph.
