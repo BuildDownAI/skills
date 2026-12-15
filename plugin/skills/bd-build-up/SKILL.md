@@ -42,6 +42,7 @@ Load each when its phase reaches it:
 | [`../bd-shared/pipeline.md`](../bd-shared/pipeline.md) | Pickup, waves, feature-node designation order, pilot-first |
 | [`../bd-shared/overlap-scan.md`](../bd-shared/overlap-scan.md) | Backlog overlap scan and reconciliation |
 | [`../bd-shared/anchor-verification.md`](../bd-shared/anchor-verification.md) | Every path, symbol, route, table, or key named in a body is opened and grepped before it is written |
+| [`../bd-shared/plan-review.md`](../bd-shared/plan-review.md) | Review loop — a new reviewer per round checks bodies for blockers before filing; 4-round limit |
 | `../bd-shared/trackers/{{TRACKER}}.md` | The tracker adapter — every tracker-touching step follows its matching section |
 
 ## Environment and tracker
@@ -164,6 +165,8 @@ The core creative work. The output is a structured plan, presented and not filed
 
 ### Issue design
 
+Plan the simplest design that reaches the goal: reuse what the repository already has, and split an issue only when [`../bd-shared/issue-shape.md`](../bd-shared/issue-shape.md) requires it.
+
 Every issue passes [`../bd-shared/issue-shape.md`](../bd-shared/issue-shape.md) — the shape rule, the size threshold, the hard rules, and the soft signals. Split anything that fails.
 
 **Prototype reference** — Mode 1 issues carry the prototype route (`Design reference: code-prototype at /app/path/to/feature`). Mode 2 handoff-bundle issues carry the project and screen (`Design reference: design project "{name}" — screen "{screen}"`).
@@ -213,6 +216,8 @@ Use [`../bd-shared/issue-body.md`](../bd-shared/issue-body.md) — the template,
 
 **Run the filing check on every body before you file it** — `issue-body.md` § The filing check.
 Run the linter when a shell exists; otherwise apply the same checks by reading. Fix every held issue before it is filed or labelled.
+
+Then run the review loop on the bodies before filing, per [`../bd-shared/plan-review.md`](../bd-shared/plan-review.md).
 
 ### Stage the waves
 
