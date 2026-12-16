@@ -12,6 +12,7 @@ It ships with the skills on every install channel: each catalog entry installs t
 | `pipeline.md` | AI-Implement pickup, wave staging, feature-node designation order, pilot-first | build-up, mega-build-up |
 | `overlap-scan.md` | Backlog overlap scan, classification, and reconciliation | build-up, mega-build-up |
 | `anchor-verification.md` | Every path, symbol, route, table, or key named in a plan or body is opened and grepped before it is written; docs, memories, KG hits, and handoffs are leads, not verification | high-plan, build-up, mega-build-up |
+| `plan-review.md` | Review loop — a new reviewer per round checks bodies for blockers before filing; 4-round limit; simplicity rule for fixes | build-up |
 | `decision-docs.md` | ADR and glossary format, and the test for when a decision earns an ADR | mega-build-up |
 | `feature-branch-grouping.md` | The full feature-branch model, both providers — operator reference | build-down, super-build-down, smoke-jumper, summit-push, mega adapters |
 | `learnings-comments.md` | The `# ai-implement-*-learnings` comment convention | build-up, mega-build-up, build-down, super-build-down, belay-on |
