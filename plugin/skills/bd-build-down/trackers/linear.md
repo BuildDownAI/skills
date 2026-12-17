@@ -10,7 +10,7 @@ The Linear connector is the one found by `../../bd-shared/session-start.md` step
 - `get_issue` — fetch a single issue (acceptance criteria, body, blockedBy)
 - `save_issue` — create or update an issue (pass `id` to update; omit to create)
 
-At session start, confirm the Linear connector is available (session-start step 4) and state it in the opening declaration. All tracker reads and writes go through these three calls — no direct API calls or browser-based Linear access.
+At session start, confirm the Linear connector is available (session-start step 4). All tracker reads and writes go through these three calls — no direct API calls or browser-based Linear access.
 
 ## Issue scan & states
 

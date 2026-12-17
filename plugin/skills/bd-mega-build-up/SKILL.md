@@ -19,6 +19,8 @@ bd-mega-build-up is `bd-build-up` with senior-engineer pushback in front of it. 
 
 **Use this over plain `bd-build-up` when** the scope is non-trivial (roughly 8+ issues, multi-system, schema changes, new architecture), the user wants pushback, or the design needs to survive as documentation. **Use plain `bd-build-up`** for small, well-trodden scope, for a confident user who wants speed, or for a convergence pass over a reviewed prototype. If it is unclear, ask once and default to `bd-build-up`.
 
+**Done when.** Both gates are passed: the user approved the design after the grill, and the issue manifest before filing. Every issue is filed and has passed the filing check, and each issue that should run carries the pickup signal. The user has the post-filing manifest, and the container parent carries the learnings comment. In Mode 3 the brief replaces the issue set.
+
 ## Configuration
 
 - `{{TRACKER}}` — `linear` or `jira`. Selects the `trackers/<id>.md` adapter that every tracker-touching step follows.
@@ -43,18 +45,13 @@ Load each when its phase reaches it:
 | [`../bd-shared/anchor-verification.md`](../bd-shared/anchor-verification.md) | Every path, symbol, route, table, or key named in a body is opened and grepped before it is written |
 | `../bd-shared/trackers/{{TRACKER}}.md` | The tracker adapter — every tracker-touching step follows its matching section |
 
-## Environment and tracker
+## Tracker and reach
 
-State both at session start.
-
-- **Chat** — tracker MCP, GitHub MCP, conversation memory. No local filesystem. Use `bd-belay-on` to a code-reading agent for codebase reads. The grill runs fully in chat;
-  ADR and glossary drafts go into the parent issue body, not the repo.
-- **Code execution** — bash, filesystem, git. Hand back to chat for filing when the tracker MCP lives there.
+Run `../bd-shared/session-start.md` first; its printed lines open the reply.
 
 `{{TRACKER}}` is `tracker.kind` from the binding resolved by `../bd-shared/session-start.md` step 3. Ask once if it is ambiguous. Read [`../bd-shared/trackers/{{TRACKER}}.md`](../bd-shared/trackers/); every tracker-touching step follows its matching section. The adapters are shared with `bd-build-up`; sections marked **(mega only)** are the ones plain build-up skips.
 
-**Opening declaration:** Run `../bd-shared/session-start.md` first; its printed lines open the reply. Then state: environment, tracker and container, and mode. *"Running in chat.
-Tracker: Linear, team BDS. Mode 2, new design."*
+**Reach.** The grill needs facts from the repository, and every anchor in a body is opened before it is written. Read the code with what this session has: a checkout, the GitHub connector, a sub-agent for a wide read. If this session cannot reach the repository, say so and use `bd-belay-on`. The grill's ADR and glossary drafts go into the parent issue body, not into the repo: the child issue that settles a decision lands its file ([`../bd-shared/decision-docs.md`](../bd-shared/decision-docs.md)).
 
 ## Modes
 
@@ -62,7 +59,7 @@ Same four modes as `bd-build-up` — read its Mode Detection section. Infer from
 
 The grill applies to every mode. Mode 3 briefs keep the grill and skip filing; the brief replaces the issue set.
 
-**Mode 4 carries one mega-specific rule.** The grill **may** challenge a decision the planning parent already records — but a surviving challenge is presented to the user as an explicit proposed revision, and if accepted, noted on the parent issue. Never silently override a high-plan decision.
+**Mode 4 carries one mega-specific rule.** The grill may challenge a decision the planning parent already records — but a surviving challenge is presented to the user as an explicit proposed revision, and if accepted, noted on the parent issue. Never silently override a high-plan decision.
 
 ---
 
@@ -78,15 +75,15 @@ Understand the current state. Produce a working understanding, not a plan. Draft
 3. **KG recon**, if a knowledge graph is bound — follow `../bd-shared/kg-recon.md`. Advisory and non-blocking. Skip silently when no KG is bound.
 4. **List existing containers** per the adapter's **Container** section, so you know whether this build-up creates a project or joins one.
 5. **Run the backlog overlap scan** — [`../bd-shared/overlap-scan.md`](../bd-shared/overlap-scan.md).
-   Not optional. Its Overlap Inventory becomes grill questions in Phase 2.
+   Its Overlap Inventory becomes grill questions in Phase 2, so the scan is never skipped. An empty inventory on a mature backlog means the scan was too narrow.
 
-Ask at most **two** clarifying questions here. After that, state assumptions and move to the grill, where questions are the whole point.
+Ask here only what you need in order to orient: usually nothing, or one or two questions. State assumptions for the rest and move to the grill, where questions are the whole point.
 
 ---
 
 ## Phase 2: Grill
 
-The senior-engineer review. Adversarial in tone, collaborative in intent.
+The senior-engineer review. Adversarial in tone, collaborative in intent. Do not skip it because the user seems sure: if skipping it is right, plain `bd-build-up` is the right skill.
 
 ### Work the frontier in rounds
 
@@ -107,7 +104,7 @@ Recommendations are opinionated, not safe defaults. The user accepts one (fast) 
 
 ### Facts are your job, never the user's
 
-When a frontier question needs a fact from the environment — what the code does, what the schema holds, what the tracker says — go find it. Dispatch a code-reading agent or read it yourself. Never ask the user something you could look up.
+When a frontier question needs a fact from the environment — what the code does, what the schema holds, what the tracker says — go find it. Read it yourself, or give a wide lookup to a sub-agent. Do not ask the user something you could look up.
 
 Do not block on it. A running lookup is an unsettled prerequisite, so only the questions *downstream* of it wait. Ask the rest of the frontier now.
 
@@ -141,7 +138,7 @@ Walk the tree until the frontier is empty. These branches are where the tree usu
 **Scope boundary** · **Data model** · **API surface** · **UI surface** · **Trust boundaries**
 · **Failure modes** (empty, error, race, partial) · **Rollout** (flag, migration, backfill) · **Testing** · **Observability** · **Explicit out-of-scope confirmation** · **Every row of the Overlap Inventory**
 
-Three branches carry a hard requirement:
+These branches carry a hard requirement:
 
 - **Rollout ending in a tighter constraint** — `NOT NULL`, `UNIQUE`, a narrowed type, a new FK or CHECK — forces the **writer census** in this phase. Enumerate every writer to the affected column: production code, test fixtures, factories, seed scripts, background jobs, importers, admin tooling. See hard rule 9 in [`../bd-shared/issue-shape.md`](../bd-shared/issue-shape.md). Do not defer this to "we will find them when CI breaks."
 - **Rollout introducing an env var or feature flag** — ask *"Where does the operator change this?"* before Gate 1 and record the answer as `Setting surface:` in the affected issue's `## Shape` block. Recommended answer: on the page whose action it affects, stored in settings, with the env var as the seed on first boot. A flag with no admin surface is not a finished setting — the operator would need a deploy or `fly secrets set` to change it at runtime, with no UI path.
@@ -176,9 +173,9 @@ Write each body per [`../bd-shared/issue-body.md`](../bd-shared/issue-body.md), 
 
 Mega-specific: write the title as one short STE statement of the work. Do not reuse a decision's phrasing verbatim as a title.
 
-### Step 2 — the cross-sibling file audit (mandatory output)
+### Step 2 — the cross-sibling file audit
 
-For every grouped tree, produce the file-intersection result **explicitly**. Silence fails the audit.
+For every grouped tree, state the file-intersection result in the manifest. The dispatch guard fail-opens on a body it cannot parse, so this audit is the only protection, and an audit with no stated result has failed.
 
 - **Parse each sibling's files with the dispatch guard's own contract** — the `- Create|Modify|Test|Delete:` bullets under `## Files`. **A sibling that parses to zero files fails the audit** until its body carries the canonical block. The guard is blind to prose and fail-opens on it.
 - **State the verdict per pair** — `A ∩ B = ∅`, or the shared paths.
@@ -216,6 +213,8 @@ Present the manifest before filing. Never file and then ask.
 **Snapshot delta** — for KG-repo emitter-change issues, carries the `Snapshot delta:` value from the issue's `## Shape` block. Leave blank for issues that are not emitter changes. **The gate refuses any emitter-change issue whose `Snapshot delta` column is blank** — fill it before filing.
 
 ### Step 5 — file
+
+Gate 2 is the last question in the normal case. After it, filing runs to its end without another stop: file, release, post-filing manifest, learnings comment.
 
 **Re-resolve `{{IMPLEMENT_LABEL}}`** — immediately before releasing issues and immediately before designating a feature node, re-resolve the pickup label per [`../bd-shared/pickup-label.md`](../bd-shared/pickup-label.md) rule 3 (rules 1–2 in order). Use the freshly resolved value for both the label assignment and the feature-node designation call.
 
@@ -260,20 +259,14 @@ When the user asks *"what was the design for X?"*, check the parent issue's `## 
 
 ---
 
-## Red flags — stop and restart the phase
+## What does not bend
 
-- **Issues filed without both approvals.** → Close the unapproved issues. Restart from the gate you skipped.
-- **The grill ended while the frontier still had questions on it.** → The design is not settled. Resume the rounds.
-- **Grilling skipped because the user seemed sure.** → The grill is what this skill is. If skipping it was right, plain `bd-build-up` was the right skill.
-- **A decision that is hard to reverse, surprising, and a real trade-off, with no draft in the parent's `## Decision records` section.** → It lives only in the session. Draft it before Gate 1.
-- **An issue that breaks a shared rule.** → Fix it before Gate 2. Wide AND deep, a per-touch rule with no inlined inputs, schema or a migration bundled with its consumer, a skipped writer or reader census, a missing state table, an Atlas rename, or a new file named by description:
-  [`../bd-shared/issue-shape.md`](../bd-shared/issue-shape.md). A held issue, an unopened anchor, or a body that says "see the ADR": [`../bd-shared/issue-body.md`](../bd-shared/issue-body.md).
-- **A grouped tree filed with no stated file-intersection verdict.** → Step 2 failed silently.
-  The guard fail-opens on unparseable files, so the audit is the only protection.
-- **A tree released out of order, or three same-template siblings released together.** → [`../bd-shared/pipeline.md`](../bd-shared/pipeline.md) § Wave release.
-- **No Overlap Inventory from Phase 1.** → The scan was skipped or too narrow. A mature backlog always has hits.
-- **An Overlap Inventory row with no committed action.** → Silent overlap. Force the decision in the grill.
-- **Issues filed with no learnings comment.** → Step 7 is the capstone, not an extra.
+1. **Two gates, both explicit.** The design after the grill, the manifest before filing. If issues were filed without both approvals, close them and return to the gate that was skipped.
+2. **The grill ends when the frontier is empty.** Not when the questions run out, and not when the user seems tired.
+3. **A decision that is hard to reverse, surprising, and a real trade-off has a draft in the parent's `## Decision records` section before Gate 1.** Without the draft it lives only in the session.
+4. **Every issue passes the shape rule and the filing check before Gate 2,** and no body says "see the ADR", because the pipeline does not follow links. See [`../bd-shared/issue-shape.md`](../bd-shared/issue-shape.md) and [`../bd-shared/issue-body.md`](../bd-shared/issue-body.md).
+5. **Every Overlap Inventory row has an action that the user committed to.**
+6. **Every build-up that files issues ends with the learnings comment** (Step 7).
 
 ---
 
@@ -284,4 +277,4 @@ When the user asks *"what was the design for X?"*, check the parent issue's `## 
   Mode 4 extracts one of its steps.
 - **`bd-summit-push`** — optimizes sequencing across a filed issue set.
 - **`bd-build-down`** — the next session. Drives the filed issues to merge.
-- **`bd-belay-on`** — environment hops: chat to a code-reading agent during orient and the grill's fact-finding. ADR and glossary writes go into the parent issue body, not through a code-execution handoff.
+- **`bd-belay-on`** — when this session cannot reach the repository for orient or for the grill's fact-finding. ADR and glossary drafts go into the parent issue body, not through a hand-off.

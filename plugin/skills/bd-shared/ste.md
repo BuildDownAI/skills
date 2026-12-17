@@ -51,4 +51,4 @@ Before/after examples:
 | "Are we OK with the potential double-charge scenario under concurrent submission?" | "If two users submit at the same time, the design charges the customer twice. Do we accept this, or do we add an idempotency key?" |
 | "It might be worth thinking about the auth story here." | "Who can call this endpoint? I recommend: only signed-in team members." |
 
-Check each question against the Core rules before you send it. Routine narration ("filing issue 3 of 8…") is not a decision — plain style is fine there.
+Routine narration ("filing issue 3 of 8…") is not a decision — plain style is fine there.

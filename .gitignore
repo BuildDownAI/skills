@@ -15,3 +15,6 @@
 # Python
 __pycache__/
 *.pyc
+
+# Results that `claude plugin eval` writes
+plugin/evals/results/

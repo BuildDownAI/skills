@@ -125,7 +125,7 @@ gh issue view 123 --json body --jq .body | verify-issue-files.py - --repo .
 
 It fails on a `Modify:` or `Delete:` target that does not exist, a `Create:` target that does, a body with no parseable bullets, a `"<n> lines"` claim that disagrees with the file, and the shape rules in [`issue-shape.md`](./issue-shape.md). It warns at 7 countable entries. Read the inventory it prints, not only the exit code. Observed: a body called a page "1367 lines", and the inventory showed 40, because the long file was one path segment away.
 
-**When no shell exists** (chat), apply the same checks by reading. Open each `## Files` path through the GitHub connector or a code-reading agent (`bd-belay-on`). Confirm each `Create:` path is new, count the countable entries, and check each line-count claim. Say in the session that the check ran by reading.
+**When no shell exists**, apply the same checks by reading. Open each `## Files` path through the GitHub connector, or give a long list to a sub-agent. When this session cannot reach the repository at all, hand the check off with `bd-belay-on`; the issue stays held until the result comes back. Confirm each `Create:` path is new, count the countable entries, and check each line-count claim. Say in the session that the check ran by reading.
 
 **Hold the issue**, and fix it before you file or label it, when any of these is true:
 

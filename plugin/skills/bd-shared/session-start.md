@@ -184,3 +184,11 @@ Read each from the repo's `CLAUDE.md` when present. If a fact is absent from `CL
 
 - **Claude Code:** ask once per session and offer to append the resolved value to `CLAUDE.md`.
 - **Chat:** ask once per session.
+
+## Problems with the skills or the session
+
+This rule holds for the whole session, not only at its start. When a skill or the session's environment does not work as a skill says, tell the user: one line when it happens, and one list in the session's last message. An unattended run puts the list in its end-of-run report.
+
+Report, for example: a shared file that is not present, a connector tool that is absent or that fails with no error, a credential or a role that does not work, a step that does not match what the orchestrator or the tracker does.
+
+Do not work around a problem without saying so. The next session meets the same problem, and the maintainers of the skills can fix only what they hear about. Do not file the report in the project's tracker (`./learnings-comments.md` § No session-summary issues).

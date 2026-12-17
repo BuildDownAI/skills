@@ -59,9 +59,9 @@ Use bd-mega-build-up when scope is non-trivial (≥ 8 issues, multi-system, sche
 
 Trigger: *"bd-mega-build-up"*, *"deep bd-build-up"*, *"grill me on this"*, *"thorough bd-build-up"*, *"I want the senior eng review"*.
 
-### `bd-belay-on` — formalize tool handoffs mid-session
+### `bd-belay-on` — reach a capability the session does not have
 
-A climbing term: *belay on* means the safety system is engaged and the climber can proceed. This skill formalizes pausing one tool (chat, CLI, code-execution) to gather information from another (code-reading agent, browser, etc.) and resuming cleanly when results come back. Each build skill anticipates bd-belay-on points; this skill is what produces the handoff prompt and integrates the results.
+A climbing term: *belay on* means the safety system is engaged and the climber can proceed. When a session needs something outside its reach, this skill takes the first of three moves that works: answer it in the session, delegate it to a sub-agent, or write a hand-off for another session or a person (a local checkout, a command on the user's machine, a credential, an admin console). Only the third move pauses, and only the work that depends on the answer. The skill folds the results in when they come back.
 
 Trigger: *"bd-belay-on"*, *"hold while I check"*, *"sending to {tool}"*, *"back from recon"*.
 
