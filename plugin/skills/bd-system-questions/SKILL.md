@@ -117,7 +117,7 @@ The five rail stages and their meanings:
 | `reverted` | Stamp or verify gate failed after swap; previous snapshot still serving |
 | `failed` | Rail error before staging |
 
-**When `stage` is terminal (`serving`, `reverted`, or `failed`):** look up the refresh PR the rail opened on the KG source repo — its title is `kg-refresh: snapshot @ <servedStamp>`.
+**When `stage` is terminal (`serving`, `reverted`, or `failed`):** look up the refresh PR the rail opened on the KG source repo — its title is `kg-refresh: snapshot @ <servedStamp>`. Do this only when the binding's `kg.sourceRepo` is a repository name; when it is `null` (base mode, `../bd-shared/kg-binding.md`), the refresh opens no PR, so skip the lookup. When `servedStamp` is `null`, report it as not available now in place of the stamp.
 If the PR has a comment whose first line is `# ai-implement-kg-refresh-learnings` (posted by the rail when it detects an anomaly — present only when the rail flagged something), surface the key findings from that comment. An uneventful refresh has no learnings comment; skip if absent.
 
 **If `get_kg_status` is not in the discovery list** (tool not yet live on this orchestrator), apply the unanswerable rule. If `get_tenant_health` is also in the discovery list, cite it:
