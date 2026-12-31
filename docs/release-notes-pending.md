@@ -22,6 +22,7 @@ Grouped by skill under a bold heading per area. One line per landed PR, as `#<PR
 
 **Repo configuration (not shipped in the plugin)**
 - #180 BDS-121 — `CLAUDE.md` keeps what every session needs (conventions, writing a skill, confirming a change, the bindings the skills read) and asks every PR to add its line here; the release procedure, the version model's release half and the catalog's shape move to `docs/cutting-a-release.md`, which adds drafting the notes from this list, checking the README's channel text, and resetting this file; ADR 0002 records the removed handoff block and ADR 0004 the claude.ai result behind the README's chat step, which now says **Check for updates** moves an installed `builddown` to a new release; `bd-shared/README.md`, which ships, points to `CLAUDE.md`'s Conventions for the version rule.
+- #185 — The `CLA Assistant` workflow runs only from a pull request comment: the `pull_request_target` trigger failed at startup, and a maintainer now starts the check with the comment `recheck` (the same change as AII-2232).
 
 ## Decisions to make at release time
 
