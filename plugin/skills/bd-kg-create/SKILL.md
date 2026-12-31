@@ -33,9 +33,10 @@ Builds a **new KG repo** for a project from the base template, then routes throu
    - Run `../bd-shared/session-start.md`; its printed lines open the reply. It resolves the orchestrator connector prefix (`<prefix>`) and the binding.
    - **Check your role.** Call `mcp__<prefix>__get_session_identity`, and apply `../bd-shared/orchestrator-auth.md` (expiry warning; 401 recovery applies to every later orchestrator call in this skill).
      - If `role` is not `admin`, print "This skill needs an admin account on the orchestrator. Your MCP session is signed in as `<email>` with role `<role>`. Ask an admin to change your allowlist entry, or ask them to create the KG." and stop.
-   - **One graph per orchestrator.** If the binding's `kg.present` is `true`, this orchestrator already has a KG repo set, `kg.sourceRepo`, and it serves only one graph. Each refresh adds every project the orchestrator maps to that graph's `sources.yml`.
+   - **One graph per orchestrator.** If the binding's `kg.present` is `true`, this orchestrator serves only one graph. When `kg.sourceRepo` is a repository name, each refresh adds every project the orchestrator maps to that graph's `sources.yml`.
+     - If `kg.sourceRepo` is `null` (base mode, `../bd-shared/kg-binding.md`), print "This orchestrator builds its knowledge graph itself. No KG repository is necessary. Run bd-kg-refresh to refresh the graph." and stop.
      - If `kg.sourceRepo` is `<org>/<kg-name>`, an earlier run of this skill set it in 4b and stopped later: print "Resuming at Step 4c for `<org>/<kg-name>`." and continue at Step 4c.
-     - Otherwise print "This orchestrator already serves the graph from `<kg.sourceRepo>`. Map this project on it if it is not mapped yet, then run bd-kg-refresh to bring the project into that graph." and stop.
+     - Otherwise (`kg.sourceRepo` is a repository name) print "This orchestrator already serves the graph from `<kg.sourceRepo>`. Map this project on it if it is not mapped yet, then run bd-kg-refresh to bring the project into that graph." and stop.
    - **No duplicate repo.** If `gh repo view <org>/<kg-name>` finds an existing repo, stop: never create a duplicate.
 
 2. **Create from the template.**
