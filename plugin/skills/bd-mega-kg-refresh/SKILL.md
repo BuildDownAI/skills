@@ -19,7 +19,7 @@ Local, interactive KG refresh running in the KG source checkout. Reads the serve
 
 ### Phase 1 — Bind and orient
 
-1. **Session start.** Run `../bd-shared/session-start.md`; its printed lines open the reply. This resolves the orchestrator connector prefix (`<prefix>`), the repo slug, and the full binding (including `kg`). Stop with "This project has no KG bound." if `kg.present` is `false` or absent.
+1. **Session start.** Run `../bd-shared/session-start.md`; its printed lines open the reply. This resolves the orchestrator connector prefix (`<prefix>`), the repo slug, and the full binding (including `kg`). Stop with "This project has no KG bound." if `kg.present` is `false` or absent. Then, if `kg.present` is `true` and `kg.sourceRepo` is `null` (base mode, `../bd-shared/kg-binding.md`), print "This orchestrator is in base mode: it has no KG repository, so this skill has no ingest files to change. An ingest change goes to the KG base repository <kg.baseRepo>. To search the graph, use bd-kg-search. To refresh it, use bd-kg-refresh." and stop. `<kg.baseRepo>` is the binding's value, or `BuildDownAI/bd-knowledge-graph-base` when that value is `null`.
 
    Fields resolved for this skill:
 
