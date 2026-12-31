@@ -11,12 +11,23 @@ metadata:
 
 Refresh the **orchestrator's** knowledge graph via the rail. The rail clones the KG source repo, runs the ingest, guards the result, and promotes it to serving — the laptop does not push a snapshot. A refresh takes about 13 minutes on GitHub Actions.
 
+## Base mode
+
+This section applies only when Step 1 found base mode (`kg.present` `true`, `kg.sourceRepo` `null`; `../bd-shared/kg-binding.md`). Customer mode follows the steps as written. In base mode the steps hold, with these overrides and no others:
+
+- **In general:** each reference in the steps to a KG source repo, a snapshot PR, a refresh PR or `sources.yml` does not apply. Step 8 reads no snapshot PR.
+- **Step 4:** make no base drift check. Print that base drift does not apply in base mode.
+- **Step 6, The held run:** name no pull request, in the question, in its answers and in item 6. The answers say only "I accept the new baseline", "I cancel the refresh" and "I stop". For the cause `no-baseline`, state this reason: the graph store already holds a graph, and no earlier load is stored to compare with. Each `prev` in `held.partTable` then reads `missing`. The operator checks the part table, then accepts or cancels.
+- **Step 7a:** skip it. The run is already known to be good, because Step 6 continues to Step 7 only when `lastRefresh.ok` is `true`. Print `lastRefresh.detail` as the tool gives it.
+- **A `null` `servedStamp`, in Step 6 and Step 7:** make no stamp compare and print no stamp. This covers the "found no new data" line, the 7b spine compare and the limited-verification line.
+
 ## Steps
 
 1. **Session start.** Run `../bd-shared/session-start.md`; its printed lines open the reply. This resolves the orchestrator connector prefix (`<prefix>`) and the mapping list (including `kg`, which is one per orchestrator). This skill needs no active mapping and never asks for a repo.
    If `kg.present` is `false` or absent from every mapping:
    - Print: "This project has no KG bound."
    - Stop.
+   If `kg.present` is `true` and `kg.sourceRepo` is `null`, print: "Base mode: this orchestrator builds its graph itself. It has no KG repository, and a refresh opens no snapshot pull request." and apply `## Base mode` to the steps that follow.
 
 2. **Check your role.** Before any orchestrator call, confirm the session has admin access.
    - Call `mcp__<prefix>__get_session_identity`. Apply `../bd-shared/orchestrator-auth.md` (expiry warning; 401 recovery applies to every subsequent orchestrator call in this skill).

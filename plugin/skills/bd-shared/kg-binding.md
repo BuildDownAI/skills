@@ -31,7 +31,7 @@ Shape of one mapping:
     "present": true,
     "orchestratorUrl": "https://<app>.fly.dev",
     "sourceRepo": "<owner>/knowledge-graph-<project-slug>",
-    "baseRepo": "<owner>/<primary-repo>",
+    "baseRepo": "BuildDownAI/bd-knowledge-graph-base",
     "searchTool": "kg_hybrid_search"
   }
 }
@@ -42,6 +42,23 @@ Shape of one mapping:
 Resolve the hybrid-search tool as `mcp__<prefix>__<kg.searchTool>` from the response.
 
 **Retired fields**: `kg.mcp_server`, `kg.search_tool`, `kg.orchestrator`, `kg.source_repo`, `kg.repo`, `kg.path`, `kg.branch`, and the former transition-mode fields (namespaced `kg.`: `local_mcp_server`, `local_search_tool`, `prefer` — retired by BDS-56). The local `kg-query` CLI (`./.venv/bin/kg-query search --hybrid "<term>"`) is a checkout tool for iterating on ingest — it is not a binding and is not configured here.
+
+## Base mode
+
+An orchestrator is in base mode when it has no KG repository setting. Its binding has `kg.present` true and `kg.sourceRepo` `null`. The orchestrator builds its graph itself: it runs the ingest from the KG base repository and imports the result into its graph store.
+
+| `kg.present` | `kg.sourceRepo` | Mode | Behavior |
+| -- | -- | -- | -- |
+| `false` or absent | any | no KG | No change. |
+| `true` | `owner/name` | customer mode | No change. |
+| `true` | `null` | base mode | A skill applies its base-mode section. |
+
+In base mode:
+
+- No KG repository exists, and no `sources.yml` exists in a customer repository.
+- A refresh opens no snapshot pull request.
+- A skill never clones, searches or opens a pull request on a `null` `kg.sourceRepo`.
+- `kg.baseRepo` is the KG base repository, not the project's primary repository. When it is `null`, the name is `BuildDownAI/bd-knowledge-graph-base`.
 
 ## Scope contract (rail-owned repos and teams, operator-owned docs roots)
 
